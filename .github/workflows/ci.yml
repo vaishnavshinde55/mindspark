@@ -1,0 +1,17 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Syntax check
+        run: for f in server.js bot.js ai.js db.js public/app.js public/sw.js; do node --check $f; done
+      - name: Smoke test (login works)
+        run: |
+          PORT=3000 node server.js &
+          sleep 3
+          curl -sf -X POST localhost:3000/api/login -H 'Content-Type: application/json' -d '{"email":"student@mindspark.demo","password":"student123"}'

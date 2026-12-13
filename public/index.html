@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MindSpark – Student Mental Wellness</title>
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#2a9d8f">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MindSpark">
+</head>
+<body>
+<header>
+  <h1>🌱 MindSpark</h1>
+  <p>Talk, write, breathe, and stay connected to your counsellor.</p>
+  <button id="install" hidden>⬇ Install app</button>
+  <button id="logout" hidden>Log out</button>
+</header>
+<main>
+  <section id="auth" class="card">
+    <div class="row"><button id="tLogin" class="tabbtn active">Log in</button><button id="tReg" class="tabbtn">Register (student)</button></div>
+    <p></p>
+    <input id="name" placeholder="Full name" hidden>
+    <p></p><input id="email" type="email" placeholder="Email">
+    <p></p><input id="password" type="password" placeholder="Password (6+ characters)">
+    <p id="consentRow" hidden><label><input id="consent" type="checkbox" style="width:auto"> I agree to share my journal and chat data with my allotted counsellor.</label></p>
+    <p id="aErr" class="err"></p>
+    <button id="aGo">Log in</button>
+    <p class="note">Demo logins: student@mindspark.demo / student123 · asha@mindspark.demo / counsellor123</p>
+  </section>
+
+  <section id="student" hidden>
+    <nav id="tabs">
+      <button data-tab="chat" class="active">Chatbot</button>
+      <button data-tab="journal">Journal</button>
+      <button data-tab="games">Stress Relief</button>
+      <button data-tab="cchat">My Counsellor</button>
+      <button data-tab="privacy">Privacy</button>
+    </nav>
+    <section id="chat" class="tab active">
+      <p class="note"><label><input type="checkbox" id="priv" style="width:auto"> Private chat (not saved; your counsellor can't read it, but is alerted if a crisis keyword is detected)</label> · <span id="aiNote"></span></p>
+      <div id="log" class="log"></div>
+      <div class="row"><input id="msg" placeholder="How are you feeling today?" autocomplete="off"><button id="send">Send</button></div>
+      <p class="note">A support tool, not a substitute for professional care. India: Tele-MANAS <b>14416</b> (free, 24x7) · Emergency <b>112</b>.</p>
+    </section>
+    <section id="journal" class="tab">
+      <div class="card">
+        <label>Mood: <select id="mood"><option value="1">1 😞</option><option value="2">2 😕</option><option value="3" selected>3 😐</option><option value="4">4 🙂</option><option value="5">5 😄</option></select></label>
+        <label>Stressor: <select id="tag"><option>None</option><option>Exams</option><option>Loneliness</option><option>Placements</option><option>Family</option><option>Sleep</option><option>Relationships</option></select></label>
+        <textarea id="entry" rows="5" placeholder="Write how you felt today. Your counsellor can see your entries."></textarea>
+        <button id="save">Save entry</button>
+      </div>
+      <div id="reflectBox" class="card reflect" hidden></div>
+      <div class="card"><h3>Your mood, last 30 days</h3><div id="trend"></div></div>
+      <div id="entries"></div>
+    </section>
+    <section id="games" class="tab">
+      <div class="card center"><h2>Box breathing</h2><div id="breath">Start</div><p>Inhale 4 · Hold 4 · Exhale 4 · Hold 4</p><button id="bstart">Start / Stop</button></div>
+      <div class="card center"><h2>Bubble pop</h2><p>Popped: <b id="score">0</b></p><div id="field"></div><button id="bubbleReset">Reset</button></div>
+    </section>
+    <section id="cchat" class="tab">
+      <div class="card row between"><span>Your counsellor: <b id="cname">–</b></span><a id="call" class="btn" href="#">📞 Call</a></div>
+      <div id="clog" class="log"></div>
+      <div class="row"><input id="cmsg" placeholder="Message your counsellor" autocomplete="off"><button id="csend">Send</button></div>
+    </section>
+    <section id="privacy" class="tab">
+      <div class="card"><h3>Your privacy, honestly</h3>
+        <ul>
+          <li>Your journal and saved chats are stored on the MindSpark server and are visible to your allotted counsellor. You agreed to this at sign-up.</li>
+          <li>Use <b>Private chat</b> on the Chatbot tab for conversations that are not saved, so your counsellor cannot read them. <b>Safety exception:</b> if you use words that suggest you may be in danger, your counsellor is alerted (the alert has no message text) so they can check on you.</li>
+          <li>If AI mode is on, each message is anonymised (names, emails, phone and ID numbers removed) and sent to Google Gemini to write a reply. This is not end-to-end encryption, and anonymising cannot catch everything.</li>
+          <li>MindSpark is peer support, not therapy or medical advice.</li>
+        </ul>
+        <p id="aiStatus" class="note"></p>
+      </div>
+      <div class="card"><h3>Your data</h3>
+        <div class="row wrap"><button id="export">⬇ Export my data</button><button id="delacc">Delete my account</button></div>
+      </div>
+      <div class="card"><h3>Helplines (India)</h3>
+        <ul>
+          <li><b>Tele-MANAS</b> (Govt. of India, 24x7, free): <a href="tel:14416">14416</a> or <a href="tel:18008914416">1800-891-4416</a></li>
+          <li><b>Vandrevala Foundation</b> (24x7, call/WhatsApp): <a href="tel:+919999666555">+91 99996 66555</a></li>
+          <li><b>iCall (TISS)</b> (Mon–Sat): <a href="tel:+919152987821">9152987821</a></li>
+          <li><b>AASRA</b> (24 hr): <a href="tel:02227546669">022 2754 6669</a></li>
+          <li><b>Emergency:</b> <a href="tel:112">112</a></li>
+        </ul>
+        <p class="note">Numbers can change. Please check before relying on them.</p>
+      </div>
+    </section>
+  </section>
+
+  <section id="counsellor" hidden>
+    <h2 id="hello"></h2>
+    <div class="split">
+      <div><h3>Your students</h3><div id="cList"></div></div>
+      <div id="cDetail"><p class="note">Select a student to see their weekly mood, journal, chatbot conversations and to chat.</p></div>
+    </div>
+  </section>
+</main>
+<footer>Built for Smart India Hackathon · MIT License</footer>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,184 @@
+// MindSpark frontend: talks to the Express API using fetch() + a JWT.
+const $ = s => document.querySelector(s);
+// Tiny helper to build elements safely (text is inserted as text, never as HTML, which prevents XSS)
+const h = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) k.startsWith('on') ? e[k] = v : k === 'class' ? e.className = v : e.setAttribute(k, v);
+  kids.flat().forEach(c => e.append(c)); return e;
+};
+const fmt = d => new Date(d.replace(' ', 'T') + 'Z').toLocaleString();
+let token = localStorage.getItem('ms_token'), me = null, poll = null;
+
+async function api(path, method = 'GET', body) {
+  const r = await fetch('/api' + path, {
+    method, headers: { 'Content-Type': 'application/json', ...(token && { Authorization: 'Bearer ' + token }) },
+    body: body && JSON.stringify(body)
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { if (r.status === 401 && token) logout(); throw new Error(d.error || 'Request failed'); }
+  return d;
+}
+function bubble(box, text, cls) { const el = h('div', { class: 'b ' + cls }, text); box.append(el); box.scrollTop = 1e9; return el; }
+function show(v) { ['auth', 'student', 'counsellor'].forEach(x => $('#' + x).hidden = x !== v); $('#logout').hidden = v === 'auth'; }
+function logout() { token = null; localStorage.removeItem('ms_token'); clearInterval(poll); show('auth'); }
+$('#logout').onclick = logout;
+
+/* ----- login / register ----- */
+let reg = false;
+function setMode(r) {
+  reg = r; $('#name').hidden = $('#consentRow').hidden = !r; $('#aErr').textContent = '';
+  $('#aGo').textContent = r ? 'Create account' : 'Log in';
+  $('#tLogin').classList.toggle('active', !r); $('#tReg').classList.toggle('active', r);
+}
+$('#tLogin').onclick = () => setMode(false); $('#tReg').onclick = () => setMode(true);
+$('#aGo').onclick = async () => {
+  try {
+    const d = await api(reg ? '/register' : '/login', 'POST', { name: $('#name').value, email: $('#email').value, password: $('#password').value, consent: $('#consent').checked });
+    token = d.token; localStorage.setItem('ms_token', token); await boot();
+  } catch (e) { $('#aErr').textContent = e.message; }
+};
+async function boot() {
+  if (!token) return show('auth');
+  try { const d = await api('/me'); me = d.user; me.counsellor = d.counsellor; me.ai = d.ai; } catch { return show('auth'); }
+  if (me.role === 'student') { show('student'); initStudent(); } else { show('counsellor'); initCounsellor(); }
+}
+
+/* ----- student ----- */
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#tabs button,#student .tab').forEach(e => e.classList.remove('active'));
+  b.classList.add('active'); $('#' + b.dataset.tab).classList.add('active');
+  clearInterval(poll); if (b.dataset.tab === 'cchat') { loadCChat(); poll = setInterval(loadCChat, 4000); }
+});
+async function initStudent() {
+  const box = $('#log'); box.replaceChildren();
+  bubble(box, "Hi, I'm MindSpark 🌱 How are you feeling today?", 'bot');
+  const hist = await api('/chatbot/history');
+  session = hist.map(m => ({ role: m.sender === 'user' ? 'user' : 'bot', text: m.text }));
+  hist.forEach(m => bubble(box, m.text, m.sender === 'user' ? 'me' : 'bot'));
+  const note = me.ai ? 'AI mode on: messages are anonymised before being sent to Google Gemini.' : 'Supportive rule-based mode.';
+  $('#aiNote').textContent = note; $('#aiStatus').textContent = note;
+  loadJournal();
+  const c = me.counsellor; $('#cname').textContent = c ? c.name : 'Not allotted yet';
+  $('#call').hidden = !(c && c.phone); if (c && c.phone) $('#call').href = 'tel:' + c.phone;
+}
+// Crisis reply: message plus one-tap helplines and a shortcut to the counsellor chat
+function crisisCard(text, alerted) {
+  const c = me.counsellor, box = $('#log');
+  box.append(h('div', { class: 'b bot crisis' }, h('p', {}, text),
+    alerted ? h('p', { class: 'note' }, 'Because this may be serious, your counsellor has been alerted. Your message itself was not saved.') : '',
+    h('div', { class: 'row wrap' },
+      h('a', { class: 'btn', href: 'tel:14416' }, '📞 Tele-MANAS 14416'),
+      h('a', { class: 'btn', href: 'tel:112' }, '🚨 Emergency 112'),
+      c && c.phone ? h('a', { class: 'btn', href: 'tel:' + c.phone }, '📞 ' + c.name) : '',
+      h('button', { onclick: () => document.querySelector('#tabs [data-tab=cchat]').click() }, '💬 Message my counsellor'))));
+  box.scrollTop = 1e9;
+}
+let session = [];   // recent messages of this chat, sent along so the reply has context
+async function sendBot() {
+  const t = $('#msg').value.trim(); if (!t) return; $('#msg').value = ''; bubble($('#log'), t, 'me');
+  const wait = bubble($('#log'), '…', 'bot');
+  try {
+    const r = await api('/chatbot', 'POST', { text: t, history: session.slice(-6), private: $('#priv').checked });
+    wait.remove(); r.flagged ? crisisCard(r.text, r.alerted) : bubble($('#log'), r.text, 'bot');
+    session.push({ role: 'user', text: t }, { role: 'bot', text: r.text });
+  } catch (e) { wait.textContent = e.message; }
+}
+$('#send').onclick = sendBot; $('#msg').onkeydown = e => { if (e.key === 'Enter') sendBot(); };
+
+const themesOf = e => { try { return JSON.parse(e.themes || '[]'); } catch { return []; } };
+async function loadJournal() {
+  const box = $('#entries'); box.replaceChildren();
+  (await api('/journal')).forEach(e => box.append(h('div', { class: 'entry' },
+    h('small', {}, `${fmt(e.created_at)} · mood ${e.mood}/5 · ${e.tag}${e.sentiment ? ' · ' + e.sentiment : ''} `, h('button', { onclick: async () => { await api('/journal/' + e.id, 'DELETE'); loadJournal(); } }, '✕')),
+    h('p', {}, e.text),
+    e.reflection ? h('p', { class: 'reflect' }, '💭 ' + e.reflection) : '')));
+  drawTrend();
+}
+$('#save').onclick = async () => {
+  const text = $('#entry').value.trim(); if (!text) return;
+  const r = await api('/journal', 'POST', { mood: +$('#mood').value, tag: $('#tag').value, text });
+  $('#entry').value = ''; $('#reflectBox').textContent = '💭 ' + r.reflection + (r.themes.length ? '  (themes: ' + r.themes.join(', ') + ')' : ''); $('#reflectBox').hidden = false;
+  loadJournal();
+};
+// Mood trend as a small SVG line chart (no chart library needed)
+async function drawTrend() {
+  const d = await api('/mood-trend'), box = $('#trend');
+  if (d.length < 2) { box.textContent = 'Write entries on at least two different days to see your trend.'; return; }
+  const t0 = new Date(d[0].d).getTime(), span = Math.max(1, new Date(d[d.length - 1].d).getTime() - t0), y = v => 100 - (v - 1) / 4 * 80;
+  const pts = d.map(p => [20 + (new Date(p.d).getTime() - t0) / span * 270, y(p.m), p]);
+  box.innerHTML = '<svg viewBox="0 0 300 120" width="100%" role="img" aria-label="Mood trend">' +
+    [1, 3, 5].map(v => `<line x1="20" x2="290" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" opacity=".15"/><text x="2" y="${y(v) + 4}" font-size="9" fill="currentColor" opacity=".6">${v}</text>`).join('') +
+    `<polyline fill="none" stroke="#2a9d8f" stroke-width="2.5" points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/>` +
+    pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="#2a9d8f"><title>${p[2].d}: ${p[2].m}</title></circle>`).join('') + '</svg>';
+}
+async function loadCChat() {
+  const box = $('#clog'), m = await api('/counsellor-chat'); box.replaceChildren();
+  if (!m.length) bubble(box, 'Say hello to your counsellor 👋', 'bot');
+  m.forEach(x => bubble(box, x.text, x.sender_id === me.id ? 'me' : 'bot'));
+}
+$('#csend').onclick = async () => {
+  const t = $('#cmsg').value.trim(); if (!t) return; $('#cmsg').value = '';
+  await api('/counsellor-chat', 'POST', { text: t }); loadCChat();
+};
+
+/* ----- games ----- */
+let bTimer = null;
+$('#bstart').onclick = () => {
+  const el = $('#breath');
+  if (bTimer) { clearInterval(bTimer); bTimer = null; el.textContent = 'Start'; el.style.transform = 'scale(1)'; return; }
+  const steps = [['Inhale', 'scale(1.5)'], ['Hold', 'scale(1.5)'], ['Exhale', 'scale(1)'], ['Hold', 'scale(1)']]; let i = 0;
+  const tick = () => { el.textContent = steps[i][0]; el.style.transform = steps[i][1]; i = (i + 1) % 4; };
+  tick(); bTimer = setInterval(tick, 4000);
+};
+let score = 0;
+setInterval(() => {
+  if (!$('#games').classList.contains('active')) return;
+  const f = $('#field'), s = 28 + Math.random() * 30, b = h('div', { class: 'bub' });
+  b.style.cssText = `width:${s}px;height:${s}px;left:${Math.random() * (f.clientWidth - s)}px;top:${f.clientHeight - s}px`;
+  b.onclick = () => { b.remove(); $('#score').textContent = ++score; };
+  f.append(b); setTimeout(() => b.remove(), 6000);
+}, 700);
+$('#bubbleReset').onclick = () => { score = 0; $('#score').textContent = 0; $('#field').replaceChildren(); };
+
+/* ----- counsellor ----- */
+async function initCounsellor() {
+  $('#hello').textContent = 'Welcome, ' + me.name;
+  const list = await api('/students'), box = $('#cList'); box.replaceChildren();
+  if (!list.length) box.append(h('p', { class: 'note' }, 'No students allotted yet.'));
+  list.forEach(s => box.append(h('div', { class: 'stu', onclick: () => openStudent(s.id) },
+    h('b', {}, s.name), h('small', {}, `7-day mood: ${s.mood_7d ?? '–'}` + (s.flags ? ` · ⚠ ${s.flags} flagged message(s)` : '')))));
+}
+async function openStudent(id) {
+  clearInterval(poll);
+  const d = await api(`/students/${id}/summary`), box = $('#cDetail'), log = h('div', { class: 'log' }), inp = h('input', { placeholder: 'Message ' + d.student.name });
+  const refresh = async () => { const m = await api(`/students/${id}/chat`); log.replaceChildren(); m.forEach(x => bubble(log, x.text, x.sender_id === me.id ? 'me' : 'bot')); };
+  const send = async () => { if (!inp.value.trim()) return; await api(`/students/${id}/chat`, 'POST', { text: inp.value }); inp.value = ''; refresh(); };
+  inp.onkeydown = e => { if (e.key === 'Enter') send(); };
+  box.replaceChildren(
+    h('h2', {}, d.student.name),
+    h('h3', {}, 'Weekly average mood (1–5)'),
+    h('div', { class: 'bars' }, d.weekly.map(w => h('div', { style: `height:${w.avg_mood / 5 * 100}%` }, String(w.avg_mood), h('span', {}, w.week.slice(5))))),
+    h('h3', {}, 'Journal entries'),
+    ...d.journal.map(e => h('div', { class: 'entry' }, h('small', {}, `${fmt(e.created_at)} · mood ${e.mood}/5 · ${e.tag}${e.sentiment ? ' · ' + e.sentiment : ''}${themesOf(e).length ? ' · themes: ' + themesOf(e).join(', ') : ''}`), h('p', {}, e.text))),
+    h('h3', {}, 'Chatbot conversations'),
+    ...d.bot.map(m => h('div', { class: 'b ' + (m.sender === 'user' ? 'me' : 'bot') + (m.flagged ? ' flag' : '') }, (m.flagged ? '⚠ ' : '') + (m.sender === 'system' ? fmt(m.created_at) + ' · ' : '') + m.text)),
+    h('h3', {}, 'Chat with student'), log, h('div', { class: 'row' }, inp, h('button', { onclick: send }, 'Send')));
+  refresh(); poll = setInterval(refresh, 4000);
+}
+/* ----- privacy controls ----- */
+$('#export').onclick = async () => {
+  const d = await api('/me/export');
+  h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' })), download: 'mindspark-my-data.json' }).click();
+};
+$('#delacc').onclick = async () => {
+  if (!confirm('Permanently delete your account and ALL your data, including from your counsellor\'s view? This cannot be undone.')) return;
+  await api('/me', 'DELETE'); logout();
+};
+
+/* ----- installable app (PWA) ----- */
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('#install').hidden = false; });
+$('#install').onclick = async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; $('#install').hidden = true; };
+window.addEventListener('appinstalled', () => { $('#install').hidden = true; });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+boot();
