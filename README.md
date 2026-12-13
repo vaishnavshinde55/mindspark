@@ -1,10 +1,10 @@
 # 🌱 MindSpark: Student Mental Wellness Platform
 
-![CI](https://github.com/YOUR-USERNAME/mindspark/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/vaishnavshinde55/mindspark/actions/workflows/ci.yml/badge.svg)
 
 > Smart India Hackathon 2025 project (team of 5), built for **Problem Statement 25092: Digital Mental Health and Psychological Support System for Students in Higher Education**. A full-stack, installable web app where students can chat with a supportive companion, journal, relax with stress-relief games, and stay connected to **one allotted counsellor** who can follow their wellbeing week by week.
 
-**Live demo:** _add your Render link_ · **Demo video / screenshots:** _add here_
+**Live demo:** https://mindspark-7u24.onrender.com (first load may take about a minute; demo login: student@mindspark.demo / student123) · **Demo video / screenshots:** _add here_
 
 ## The problem
 Students face loneliness and exam/placement pressure, but stigma and limited access keep many from seeking help. Counsellors rarely see early warning signs.
@@ -40,7 +40,7 @@ Node.js · Express · SQLite (`node:sqlite`) · JWT + bcrypt · Gemini API (opti
 ## Run locally
 Requires Node.js 22.13+ (Node 24 works).
 ```bash
-git clone https://github.com/<your-username>/mindspark.git
+git clone https://github.com/vaishnavshinde55/mindspark.git
 cd mindspark
 npm install
 npm start          # http://localhost:3000
