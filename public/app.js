@@ -84,7 +84,9 @@ async function sendBot() {
     session.push({ role: 'user', text: t }, { role: 'bot', text: r.text });
   } catch (e) { wait.textContent = e.message; }
 }
-$('#send').onclick = sendBot; $('#msg').onkeydown = e => { if (e.key === 'Enter') sendBot(); };
+// Enter sends a message (ignored while a phone keyboard is still composing a word)
+const onEnter = fn => e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); fn(); } };
+$('#send').onclick = sendBot; $('#msg').onkeydown = onEnter(sendBot);
 
 const themesOf = e => { try { return JSON.parse(e.themes || '[]'); } catch { return []; } };
 async function loadJournal() {
@@ -117,10 +119,11 @@ async function loadCChat() {
   if (!m.length) bubble(box, 'Say hello to your counsellor 👋', 'bot');
   m.forEach(x => bubble(box, x.text, x.sender_id === me.id ? 'me' : 'bot'));
 }
-$('#csend').onclick = async () => {
+async function sendCChat() {
   const t = $('#cmsg').value.trim(); if (!t) return; $('#cmsg').value = '';
   await api('/counsellor-chat', 'POST', { text: t }); loadCChat();
-};
+}
+$('#csend').onclick = sendCChat; $('#cmsg').onkeydown = onEnter(sendCChat);
 
 /* ----- games ----- */
 let bTimer = null;
@@ -203,7 +206,7 @@ function chatBox(id, name) {
   const log = h('div', { class: 'log' }), inp = h('input', { placeholder: 'Message ' + name, autocomplete: 'off' });
   const refresh = async () => { const m = await api(`/students/${id}/chat`); log.replaceChildren(); if (!m.length) bubble(log, 'No messages yet.', 'bot'); m.forEach(x => bubble(log, x.text, x.sender_id === me.id ? 'me' : 'bot')); };
   const send = async () => { if (!inp.value.trim()) return; await api(`/students/${id}/chat`, 'POST', { text: inp.value }); inp.value = ''; refresh(); $('#waitChip')?.remove(); await loadOverview(); renderStudentList(); };
-  inp.onkeydown = e => { if (e.key === 'Enter') send(); };
+  inp.onkeydown = onEnter(send);
   refresh(); clearInterval(poll); poll = setInterval(refresh, 4000);
   return h('div', {}, log, h('div', { class: 'row' }, inp, h('button', { onclick: send }, 'Send')));
 }
