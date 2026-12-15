@@ -1,6 +1,6 @@
 // Rule-based, crisis-aware chatbot with variety: many topics, negation handling,
 // reflection of what the user said, personalisation, and no immediate repeats.
-const CRISIS = /(suicid|sucid|suiside|sucide|kill (my ?self|me)\b|end (my life|it all)|want(ed)? to die|wanna die|don'?t want to (live|be here|exist)|not worth living|no reason to live|self.?harm|cut(ting)? myself|hurt(ing)? myself|overdos|give up on (life|everything)|better off (dead|without me)|can'?t go on|take my own life|i'?m done with (life|everything))/i;
+const CRISIS = /(suicid|sucid|suiside|sucide|kill(ing)? my ?self|kill me\b|end(ing)? (my life|it all)|want(ed)? to die|wanna die|feel(ing)? like dying|wish i (was|were) dead|don'?t want to (live|be here|exist)|not worth living|no reason to live|no point (in )?(living|life)|self.?harm|cut(ting)? myself|hurt(ing)? myself|hang(ing)? myself|jump(ing)? off (a|the) (building|bridge|roof)|overdos|give up on (life|everything)|better off (dead|without me)|can'?t go on|take my (own )?life|(i'?m|i am) done with (life|everything)|disappear forever)/i;
 
 const RULES = [
   // Negated positives first, so "not good" is never read as "good"

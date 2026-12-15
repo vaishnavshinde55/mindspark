@@ -15,12 +15,12 @@ Students face loneliness and exam/placement pressure, but stigma and limited acc
 | **Chatbot** | Supportive conversation. Optional **Gemini AI mode** (anonymised), with a rule-based fallback. Crisis language is detected *before* any AI is called, and shows one-tap helpline (Tele-MANAS, Vandrevala, AASRA), 112 and counsellor buttons. |
 | **Journal** | Mood (1–5), stressor and free text. Each entry gets a short reflection, sentiment and themes. Students see a 30-day mood trend. Crisis words in an entry show helplines and alert the counsellor. |
 | **Stress-relief games** | Guided box breathing (4-4-4-4) and bubble pop. |
-| **My Counsellor** | Every student is auto-allotted **one counsellor**. Call dials the counsellor's own number; the demo counsellors have none, so Call offers free 24x7 helplines instead (Tele-MANAS, Vandrevala Foundation, AASRA). In the demo, new sign-ups go to Dr. Asha Rao so they appear in her dashboard; in a real deployment, students go to the counsellor with the fewest students. Chat (refreshes every 4 s) or call. |
+| **My Counsellor** | Every student is auto-allotted **one counsellor**: in the demo, new sign-ups go to Dr. Asha Rao so they appear in her dashboard; in a real deployment, to the counsellor with the fewest students. Chat (refreshes every 4 s) or call. Call dials the counsellor's own number; the demo counsellors have none, so Call offers free 24x7 helplines instead (Tele-MANAS, Vandrevala Foundation, AASRA). |
 
 **Counsellor dashboard,** in three sections:
 - **Overview:** student count, average 7-day mood across all of the counsellor's students, crisis alerts, students waiting for a reply, and a "needs attention" list (alerts, low mood, unanswered messages, no journal entry in 7 days).
 - **Students:** searchable list with each student's 7-day mood; each profile has Mood (weekly chart with mood emoji), Journal (with sentiment and themes), Chatbot and Chat tabs.
-- **Alerts:** crisis words from the chatbot, journal entries and messages to the counsellor, each labelled with its source. Clicking an alert opens that student's Chatbot, Journal or Chat tab and highlights the exact message or entry. **Reply in chat** on a journal entry or flagged chatbot message opens Chat with that text quoted (like a WhatsApp reply), and the student sees the quote too.
+- **Alerts:** crisis words from the chatbot (including private chats, shown without their text), journal entries and messages to the counsellor, each labelled with its source. Clicking an alert opens that student's Chatbot, Journal or Chat tab and highlights the exact message or entry. **Reply in chat** on a journal entry or flagged chatbot message opens Chat with that text quoted (like a WhatsApp reply), and the student sees the quote too. For a private-chat alert the quote only says it is a follow-up, with no content.
 
 A counsellor only sees their **own** students.
 
@@ -79,16 +79,16 @@ Open the live link in Chrome or Edge and click **Install app**. On a phone: brow
 | GET / POST | `/api/counsellor-chat` | student | Chat with own counsellor |
 | GET | `/api/students`, `/api/students/:id/summary` | counsellor | Allotted students, weekly mood, journal, chat log |
 | GET | `/api/alerts`, `/api/inbox` | counsellor | Crisis alerts, latest message per student (for "waiting for reply") |
-| GET / POST | `/api/students/:id/chat` | counsellor | Chat with a student |
+| GET / POST | `/api/students/:id/chat` | counsellor | Chat with a student (optionally quoting a journal entry or chatbot message) |
 
 ## Database
-`users` (role, `counsellor_id` = allotment) · `journal` (+ reflection, sentiment, themes, `flagged`) · `bot_chat` (with `flagged`) · `messages` (student↔counsellor, with `flagged`)
+`users` (role, `counsellor_id` = allotment) · `journal` (+ reflection, sentiment, themes, `flagged`) · `bot_chat` (with `flagged`) · `messages` (student↔counsellor, with `flagged` and an optional quote)
 
 ## Background research
 - Consulted psychology interns from nearby colleges to shape the support resources.
 
 ## Helplines (India)
-Tele-MANAS **14416** / 1800-891-4416 (24x7, free) · Vandrevala Foundation +91 99996 66555 (24x7) · iCall 9152987821 (Mon–Sat) · AASRA 022 2754 6669 · Emergency **112**. Numbers can change; verify before relying on them.
+Tele-MANAS **14416** / 1800-891-4416 (24x7, free) · Vandrevala Foundation +91 99996 66555 (24x7) · iCall 9152987821 (Mon–Sat) · AASRA 022 2754 6669 (24x7) · Emergency **112**. Numbers can change; verify before relying on them.
 
 ## Limitations & roadmap
 - Chat uses 4-second polling → WebSockets.
