@@ -61,25 +61,34 @@ async function initStudent() {
   loadJournal();
   const c = me.counsellor; $('#cname').textContent = c ? c.name : 'Not allotted yet';
   // A counsellor with a real phone number is dialled directly. The demo counsellors have none,
-  // so Call first asks whether to ring Tele-MANAS (Govt. of India, free, 24x7) instead.
+  // so Call opens a box with free 24x7 helplines instead.
   $('#call').hidden = !c;
   if (c && c.phone) { $('#call').href = 'tel:' + c.phone; $('#call').onclick = null; }
   else if (c) {
     $('#call').href = '#';
     $('#call').onclick = e => {
       e.preventDefault();
-      $('#callMsg').textContent = `${c.name} is a demo counsellor and has no phone line. Call Tele-MANAS (14416, free, 24×7) instead?`;
+      $('#callMsg').textContent = `${c.name} is a demo counsellor and has no phone line. You can call one of these free 24×7 helplines instead:`;
+      $('#callList').replaceChildren(...HELPLINES.map(x => h('a', { class: 'btn hl-opt', href: 'tel:' + x.tel, onclick: () => $('#callDlg').close() },
+        h('b', {}, x.name), h('span', {}, x.show))));
       $('#callDlg').showModal();
     };
   }
 }
+// Free 24x7 helplines (India), used by the Call box and the crisis cards. Numbers checked Dec 2026
+// on tele-manas / vandrevalafoundation.com / aasra.info; the Privacy tab lists the same ones.
+const HELPLINES = [
+  { name: 'Tele-MANAS (Govt. of India)', short: 'Tele-MANAS', tel: '14416', show: '14416' },
+  { name: 'Vandrevala Foundation', short: 'Vandrevala', tel: '+919999666555', show: '+91 99996 66555' },
+  { name: 'AASRA', short: 'AASRA', tel: '+912227546669', show: '022 2754 6669' }];
+const helplineBtns = () => HELPLINES.map(x => h('a', { class: 'btn', href: 'tel:' + x.tel }, `📞 ${x.short} ${x.show}`));
 // Crisis reply: message plus one-tap helplines and a shortcut to the counsellor chat
 function crisisCard(text, alerted) {
   const c = me.counsellor, box = $('#log');
   box.append(h('div', { class: 'b bot crisis' }, h('p', {}, text),
     alerted ? h('p', { class: 'note' }, 'Because this may be serious, your counsellor has been alerted. Your message itself was not saved.') : '',
     h('div', { class: 'row wrap' },
-      h('a', { class: 'btn', href: 'tel:14416' }, '📞 Tele-MANAS 14416'),
+      helplineBtns(),
       h('a', { class: 'btn', href: 'tel:112' }, '🚨 Emergency 112'),
       c && c.phone ? h('a', { class: 'btn', href: 'tel:' + c.phone }, '📞 ' + c.name) : '',
       h('button', { onclick: () => document.querySelector('#tabs [data-tab=cchat]').click() }, '💬 Message my counsellor'))));
@@ -130,7 +139,7 @@ $('#save').onclick = async () => {
   $('#entry').value = ''; $('#reflectBox').textContent = '💭 ' + r.reflection + (r.themes.length ? '  (themes: ' + r.themes.join(', ') + ')' : '');
   if (r.flagged) $('#reflectBox').append(h('div', { class: 'crisis jcrisis' },
     h('p', {}, "It sounds like you may be going through something really painful. You don't have to face it alone. Your counsellor has been alerted so they can check on you."),
-    h('div', { class: 'row wrap' }, h('a', { class: 'btn', href: 'tel:14416' }, '📞 Tele-MANAS 14416'), h('a', { class: 'btn', href: 'tel:112' }, '🚨 Emergency 112'))));
+    h('div', { class: 'row wrap' }, helplineBtns(), h('a', { class: 'btn', href: 'tel:112' }, '🚨 Emergency 112'))));
   $('#reflectBox').hidden = false;
   loadJournal();
 };
@@ -167,7 +176,6 @@ async function sendCChat() {
 $('#csend').onclick = sendCChat; $('#cmsg').onkeydown = onEnter(sendCChat);
 
 $('#callNo').onclick = () => $('#callDlg').close();
-$('#callYes').onclick = () => $('#callDlg').close();   // the tel: link still opens the dialer
 
 /* ----- games ----- */
 let bTimer = null;

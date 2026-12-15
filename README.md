@@ -12,10 +12,10 @@ Students face loneliness and exam/placement pressure, but stigma and limited acc
 ## Four modules
 | Module | What it does |
 |---|---|
-| **Chatbot** | Supportive conversation. Optional **Gemini AI mode** (anonymised), with a rule-based fallback. Crisis language is detected *before* any AI is called, and shows one-tap Tele-MANAS, 112 and counsellor buttons. |
+| **Chatbot** | Supportive conversation. Optional **Gemini AI mode** (anonymised), with a rule-based fallback. Crisis language is detected *before* any AI is called, and shows one-tap helpline (Tele-MANAS, Vandrevala, AASRA), 112 and counsellor buttons. |
 | **Journal** | Mood (1–5), stressor and free text. Each entry gets a short reflection, sentiment and themes. Students see a 30-day mood trend. Crisis words in an entry show helplines and alert the counsellor. |
 | **Stress-relief games** | Guided box breathing (4-4-4-4) and bubble pop. |
-| **My Counsellor** | Every student is auto-allotted **one counsellor**. Call dials the counsellor's own number; the demo counsellors have none, so Call asks before ringing Tele-MANAS (14416) instead. In the demo, new sign-ups go to Dr. Asha Rao so they appear in her dashboard; in a real deployment, students go to the counsellor with the fewest students. Chat (refreshes every 4 s) or call. |
+| **My Counsellor** | Every student is auto-allotted **one counsellor**. Call dials the counsellor's own number; the demo counsellors have none, so Call offers free 24x7 helplines instead (Tele-MANAS, Vandrevala Foundation, AASRA). In the demo, new sign-ups go to Dr. Asha Rao so they appear in her dashboard; in a real deployment, students go to the counsellor with the fewest students. Chat (refreshes every 4 s) or call. |
 
 **Counsellor dashboard,** in three sections:
 - **Overview:** student count, average 7-day mood across all of the counsellor's students, crisis alerts, students waiting for a reply, and a "needs attention" list (alerts, low mood, unanswered messages, no journal entry in 7 days).

@@ -77,3 +77,8 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:20px}
 #callDlg{border:1px solid var(--border);border-radius:14px;background:var(--card);color:var(--text);max-width:340px;width:calc(100% - 40px);padding:18px}
 #callDlg::backdrop{background:rgba(0,0,0,.55)}#callDlg p{margin:0 0 16px;line-height:1.45}
 .ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
+#callList{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.hl-opt{display:flex;justify-content:space-between;align-items:center;gap:10px;border-radius:12px;padding:10px 14px;white-space:normal}
+.hl-opt span{font-variant-numeric:tabular-nums;white-space:nowrap}
+#callNo{width:100%}
+.crisis .btn{white-space:normal}
