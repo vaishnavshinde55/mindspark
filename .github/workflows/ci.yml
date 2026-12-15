@@ -9,7 +9,7 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci
       - name: Syntax check
-        run: for f in server.js bot.js ai.js db.js public/app.js public/sw.js; do node --check $f; done
+        run: npm run check
       - name: Smoke test (login works)
         run: |
           PORT=3000 node server.js &

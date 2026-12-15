@@ -13,10 +13,12 @@
 </head>
 <body>
 <header>
+  <div class="hbtns">
+    <button id="install" hidden>⬇ Install app</button>
+    <button id="logout" hidden>Log out</button>
+  </div>
   <h1>🌱 MindSpark</h1>
   <p>Talk, write, breathe, and stay connected to your counsellor.</p>
-  <button id="install" hidden>⬇ Install app</button>
-  <button id="logout" hidden>Log out</button>
 </header>
 <main>
   <section id="auth" class="card">
@@ -66,7 +68,7 @@
       <div class="row"><input id="cmsg" placeholder="Message your counsellor" autocomplete="off"><button id="csend">Send</button></div>
     </section>
     <section id="privacy" class="tab">
-      <div class="card"><h3>Your privacy, honestly</h3>
+      <div class="card"><h3>Your privacy</h3>
         <ul>
           <li>Your journal and saved chats are stored on the MindSpark server and are visible to your allotted counsellor. You agreed to this at sign-up.</li>
           <li>Use <b>Private chat</b> on the Chatbot tab for conversations that are not saved, so your counsellor cannot read them. <b>Safety exception:</b> if you use words that suggest you may be in danger, your counsellor is alerted (the alert has no message text) so they can check on you.</li>

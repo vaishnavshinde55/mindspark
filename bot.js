@@ -4,7 +4,7 @@ const CRISIS = /(suicid|sucid|suiside|sucide|kill (my ?self|me)\b|end (my life|i
 
 const RULES = [
   // Negated positives first, so "not good" is never read as "good"
-  [/\b(not|n't|never|no longer)\b[^.!?]{0,12}\b(good|great|fine|okay|ok|well|happy|better)\b|\b(bad|terrible|awful|horrible|worst|rough|tough|hard) (day|week|time|month|semester)\b/i, [
+  [/(\bnot\b|n't\b|\bnever\b|\bno longer\b)[^.!?]{0,12}\b(good|great|fine|okay|ok|well|happy|better)\b|\b(bad|terrible|awful|horrible|worst|rough|tough|hard) (day|week|time|month|semester)\b/i, [
     "{name}, I'm sorry today has been rough. What's been weighing on you the most?",
     "That sounds like a heavy day. Do you want to vent, or would you like some ideas to feel a little lighter?",
     "Thanks for being honest about it. Was it one big thing or lots of small things piling up?",
@@ -34,7 +34,7 @@ const RULES = [
     "Conflicts with people close to us hurt a lot. What happened between you two?",
     "That sounds upsetting. Do you want help thinking through how to talk to them?",
     "Friendships can be tough to navigate. What outcome would feel good to you?"]],
-  [/(exam|test|marks|grades|backlog|result|viva|syllabus|study|studying|cgpa|sgpa|fail(ed|ing)? )/i, [
+  [/(exam|\btests?\b|marks|grades|backlog|result|viva|syllabus|study|studying|cgpa|sgpa|fail(ed|ing)? )/i, [
     "Exam pressure is real. Try one 25-minute focus block, then a 5-minute break. Which subject is worrying you most?",
     "Marks matter, but they are not the measure of you. Want to break your syllabus into small daily chunks together?",
     "{name}, you've handled tough phases before. What's one topic you could finish today?",
@@ -56,7 +56,7 @@ const RULES = [
     "I'm sorry you're being so hard on yourself. Would you talk to a friend that way? What would you say to them?",
     "That inner voice is loud, but it isn't always right. Can you tell me one thing you've done recently that took effort?",
     "Struggling doesn't make you a failure. It means you're human. What triggered this feeling today?"]],
-  [/(sad|depress|down|hopeless|cry(ing)?|empty|numb|miserable|unhappy)/i, [
+  [/(\bsad\b|depress|\b(feeling|feel|so) down\b|hopeless|cry(ing)?|empty|numb|miserable|unhappy)/i, [
     "I'm sorry you're feeling this way. You don't have to carry it alone. Writing in your Journal or messaging your counsellor can help.",
     "That sounds really heavy. How long have you been feeling like this?",
     "Thank you for telling me. Is there something specific behind it, or does it feel more like a general low?",
@@ -86,7 +86,7 @@ const RULES = [
   [/(help me|what should i do|any advice|suggest|tips)/i, [
     "Here are three things that can help right now: 1) the breathing exercise in Stress Relief, 2) writing it down in your Journal, 3) messaging your counsellor. Which one feels easiest?",
     "A good first step is to name how you feel in one word. What would your word be?"]],
-  [/(happy|good|great|better|fine|awesome|excited|proud|relieved|calm|well)/i, [
+  [/\b(happy|good|great|better|fine|awesome|excited|proud|relieved|calm|well)\b/i, [
     "That's great to hear! What's one thing that went well today?",
     "Love that, {name}. What do you think helped you feel this way?",
     "Nice! Noting good moments in your Journal helps them stick."]],

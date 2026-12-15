@@ -2,13 +2,20 @@
   "name": "mindspark",
   "version": "1.0.0",
   "description": "MindSpark: student mental wellness platform (chatbot, journal, games, allotted counsellor)",
-  "main": "index.js",
+  "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "node server.js"
+    "start": "node server.js",
+    "check": "for f in server.js bot.js ai.js db.js seed.js public/app.js public/sw.js; do node --check $f; done"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "mental-health",
+    "express",
+    "sqlite",
+    "pwa",
+    "jwt",
+    "gemini"
+  ],
+  "author": "Vaishnav Shinde",
   "license": "MIT",
   "dependencies": {
     "bcryptjs": "^3.0.3",

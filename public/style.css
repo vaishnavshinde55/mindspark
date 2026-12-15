@@ -3,9 +3,11 @@
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
 header{text-align:center;padding:22px 12px 8px;position:relative}header h1{margin:0}header p{color:var(--muted);margin:4px 0 12px}
-#install{position:absolute;left:14px;top:14px;background:transparent;color:var(--text);border:1px solid var(--border)}
-#logout{position:absolute;right:14px;top:14px;background:transparent;color:var(--text);border:1px solid var(--border)}
-button,.btn{background:var(--accent);color:#fff;border:0;padding:9px 16px;border-radius:999px;cursor:pointer;font-size:15px;text-decoration:none}
+.hbtns{position:absolute;left:14px;right:14px;top:14px;display:flex;pointer-events:none}
+.hbtns button{pointer-events:auto;background:transparent;color:var(--text);border:1px solid var(--border)}
+#logout{margin-left:auto}
+@media(max-width:640px){header{padding-top:12px}.hbtns{position:static;margin-bottom:10px}.hbtns button{padding:7px 14px;font-size:14px}header h1{font-size:1.7em}}
+button,.btn{font-family:inherit;background:var(--accent);color:#fff;border:0;padding:9px 16px;border-radius:999px;cursor:pointer;font-size:15px;text-decoration:none}
 nav{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
 nav button,.tabbtn{background:transparent;color:var(--text);border:1px solid var(--border)}
 nav button.active,.tabbtn.active{background:var(--accent);color:#fff}

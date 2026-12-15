@@ -3,8 +3,10 @@ const db = require('./db'), { reply } = require('./bot'), ai = require('./ai');
 require('./seed')();
 
 const SECRET = process.env.JWT_SECRET || 'dev-only-secret-change-me';
+if (!process.env.JWT_SECRET) console.warn('JWT_SECRET is not set: using the insecure development secret. Set it in production.');
 const app = express();
 app.use(express.json({ limit: '50kb' }));
+app.use((req, res, next) => { req.body = req.body || {}; next(); });   // Express 5 leaves req.body undefined when no JSON is sent
 app.use(express.static(path.join(__dirname, 'public')));
 
 /* ---------- helpers & middleware ---------- */
@@ -25,7 +27,8 @@ const clean = (v, n) => String(v || '').trim().slice(0, n);
 /* ---------- auth ---------- */
 app.post('/api/register', (req, res) => {
   const { name, email, password, consent } = req.body || {};
-  if (!name || !email || String(password || '').length < 6) return res.status(400).json({ error: 'Name, email and a 6+ character password are required' });
+  if (!clean(name, 80) || !email || String(password || '').length < 6) return res.status(400).json({ error: 'Name, email and a 6+ character password are required' });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean(email, 120))) return res.status(400).json({ error: 'Please enter a valid email address' });
   if (!consent) return res.status(400).json({ error: 'Consent to share your data with your counsellor is required' });
   const mail = clean(email, 120).toLowerCase();
   if (db.prepare('SELECT 1 FROM users WHERE email=?').get(mail)) return res.status(409).json({ error: 'Email already registered' });

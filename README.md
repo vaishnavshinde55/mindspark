@@ -1,10 +1,10 @@
-# 🌱 MindSpark: Student Mental Wellness Platform
+# MindSpark: Student Mental Wellness Platform
 
 ![CI](https://github.com/vaishnavshinde55/mindspark/actions/workflows/ci.yml/badge.svg)
 
 > Smart India Hackathon 2025 project (team of 5), built for **Problem Statement 25092: Digital Mental Health and Psychological Support System for Students in Higher Education**. A full-stack, installable web app where students can chat with a supportive companion, journal, relax with stress-relief games, and stay connected to **one allotted counsellor** who can follow their wellbeing week by week.
 
-**Live demo:** https://mindspark-7u24.onrender.com (first load may take about a minute; demo login: student@mindspark.demo / student123) · 
+**Live demo:** https://mindspark-7u24.onrender.com (first load may take about a minute; demo login: student@mindspark.demo / student123)
 
 ## The problem
 Students face loneliness and exam/placement pressure, but stigma and limited access keep many from seeking help. Counsellors rarely see early warning signs.
@@ -12,14 +12,14 @@ Students face loneliness and exam/placement pressure, but stigma and limited acc
 ## Four modules
 | Module | What it does |
 |---|---|
-| 🤖 **Chatbot** | Supportive conversation. Optional **Gemini AI mode** (anonymised), with a rule-based fallback. Crisis language is detected *before* any AI is called, and shows one-tap Tele-MANAS, 112 and counsellor buttons. |
-| 📓 **Journal** | Mood (1–5), stressor and free text. Each entry gets a short reflection, sentiment and themes. Students see a 30-day mood trend. |
-| 🎮 **Stress-relief games** | Guided box breathing (4-4-4-4) and bubble pop. |
-| 🧑‍⚕️ **My Counsellor** | Every student is auto-allotted **one counsellor** (fewest students first). Chat (refreshes every 4 s) or call. |
+| **Chatbot** | Supportive conversation. Optional **Gemini AI mode** (anonymised), with a rule-based fallback. Crisis language is detected *before* any AI is called, and shows one-tap Tele-MANAS, 112 and counsellor buttons. |
+| **Journal** | Mood (1–5), stressor and free text. Each entry gets a short reflection, sentiment and themes. Students see a 30-day mood trend. |
+| **Stress-relief games** | Guided box breathing (4-4-4-4) and bubble pop. |
+| **My Counsellor** | Every student is auto-allotted **one counsellor** (fewest students first). Chat (refreshes every 4 s) or call. |
 
 **Counsellor dashboard:** allotted students (flagged and low-mood first), weekly mood chart, journal entries with sentiment and themes, chatbot conversations, and a chat box. A counsellor only sees their **own** students.
 
-## Privacy, honestly
+## Privacy
 - Saved journal entries and chats are stored on the server and visible to the student's counsellor. Students **consent at sign-up**.
 - **Private chat** mode: nothing is saved and the counsellor cannot read it. **Safety exception:** if a crisis keyword is detected, the counsellor receives an alert with no message text.
 - Students can **export** their data, or **delete their account** (which erases everything, including the counsellor's view) from the Privacy tab.
@@ -75,9 +75,8 @@ Open the live link in Chrome or Edge and click **Install app**. On a phone: brow
 ## Database
 `users` (role, `counsellor_id` = allotment) · `journal` (+ reflection, sentiment, themes) · `bot_chat` (with `flagged`) · `messages` (student↔counsellor)
 
-## Research & validation
+## Background research
 - Consulted psychology interns from nearby colleges to shape the support resources.
-- Ran a Google Forms survey on student loneliness, pressure and coping ([`survey/questions.md`](survey/questions.md)). Findings: _add your real numbers here_.
 
 ## Helplines (India)
 Tele-MANAS **14416** / 1800-891-4416 (24x7, free) · Vandrevala Foundation +91 99996 66555 (24x7) · iCall 9152987821 (Mon–Sat) · AASRA 022 2754 6669 · Emergency **112**. Numbers can change; verify before relying on them.
@@ -87,12 +86,6 @@ Tele-MANAS **14416** / 1800-891-4416 (24x7, free) · Vandrevala Foundation +91 9
 - "Call" opens the phone dialer (`tel:`); in-app calls would need WebRTC.
 - Add rate limiting, email verification and a persistent production database (PostgreSQL/MongoDB). Free hosts like Render wipe local SQLite files when the service sleeps or redeploys.
 - Encrypt journal entries at rest; weekly pattern detection across entries.
-
-## My contribution
-_Edit this: say exactly which parts you built._
-
-## Team
-_List the 5 members with GitHub links._
 
 ## License
 MIT
