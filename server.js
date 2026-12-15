@@ -3,6 +3,7 @@ const db = require('./db'), { reply } = require('./bot'), ai = require('./ai');
 require('./seed')();
 
 const SECRET = process.env.JWT_SECRET || 'dev-only-secret-change-me';
+const DEMO_COUNSELLOR = (process.env.DEMO_COUNSELLOR_EMAIL ?? 'asha@mindspark.demo').trim().toLowerCase();
 if (!process.env.JWT_SECRET) console.warn('JWT_SECRET is not set: using the insecure development secret. Set it in production.');
 const app = express();
 app.use(express.json({ limit: '50kb' }));
@@ -32,8 +33,10 @@ app.post('/api/register', (req, res) => {
   if (!consent) return res.status(400).json({ error: 'Consent to share your data with your counsellor is required' });
   const mail = clean(email, 120).toLowerCase();
   if (db.prepare('SELECT 1 FROM users WHERE email=?').get(mail)) return res.status(409).json({ error: 'Email already registered' });
-  // Allot the counsellor who currently has the fewest students (load balancing)
-  const c = db.prepare(`SELECT u.id FROM users u WHERE u.role='counsellor'
+  // Demo mode: every new student goes to the counsellor whose login is published (DEMO_COUNSELLOR_EMAIL).
+  // Set DEMO_COUNSELLOR_EMAIL to an empty value to allot the counsellor with the fewest students instead.
+  const c = (DEMO_COUNSELLOR && db.prepare("SELECT id FROM users WHERE role='counsellor' AND email=?").get(DEMO_COUNSELLOR))
+    || db.prepare(`SELECT u.id FROM users u WHERE u.role='counsellor'
     ORDER BY (SELECT COUNT(*) FROM users s WHERE s.counsellor_id=u.id), u.id LIMIT 1`).get();
   const r = db.prepare("INSERT INTO users(name,email,password_hash,role,counsellor_id,consent) VALUES(?,?,?,'student',?,1)")
     .run(clean(name, 80), mail, bcrypt.hashSync(String(password), 10), c ? c.id : null);

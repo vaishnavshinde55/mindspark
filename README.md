@@ -15,7 +15,7 @@ Students face loneliness and exam/placement pressure, but stigma and limited acc
 | **Chatbot** | Supportive conversation. Optional **Gemini AI mode** (anonymised), with a rule-based fallback. Crisis language is detected *before* any AI is called, and shows one-tap Tele-MANAS, 112 and counsellor buttons. |
 | **Journal** | Mood (1–5), stressor and free text. Each entry gets a short reflection, sentiment and themes. Students see a 30-day mood trend. |
 | **Stress-relief games** | Guided box breathing (4-4-4-4) and bubble pop. |
-| **My Counsellor** | Every student is auto-allotted **one counsellor** (fewest students first). Chat (refreshes every 4 s) or call. |
+| **My Counsellor** | Every student is auto-allotted **one counsellor**. In the demo, new sign-ups go to Dr. Asha Rao so they appear in her dashboard; in a real deployment, students go to the counsellor with the fewest students. Chat (refreshes every 4 s) or call. |
 
 **Counsellor dashboard,** in three sections:
 - **Overview:** student count, average 7-day mood across all of the counsellor's students, crisis alerts, students waiting for a reply, and a "needs attention" list (alerts, low mood, unanswered messages, no journal entry in 7 days).
@@ -60,7 +60,9 @@ Demo accounts (created on first run):
 
 **Enable AI mode (optional):** get a key from Google AI Studio and set `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`, default `gemini-flash-latest`). Without a key, the rule-based chatbot is used. Never commit your key; on Render add it under *Environment Variables*.
 
-Other variables: `JWT_SECRET` (set a long random value), `PORT`.
+Other variables: `JWT_SECRET` (set a long random value), `PORT`, `DEMO_COUNSELLOR_EMAIL` (counsellor who receives every new sign-up, default `asha@mindspark.demo`; set it to an empty value to allot the counsellor with the fewest students instead).
+
+**Note:** on Render's free tier the SQLite file is wiped whenever the service redeploys, restarts, or sleeps after 15 minutes without visitors, so accounts registered on the live demo disappear then. The demo accounts are recreated automatically on the next start.
 
 ## Install as an app
 Open the live link in Chrome or Edge and click **Install app**. On a phone: browser menu → *Add to Home Screen*. An Android package can be generated from the live URL with PWABuilder.
