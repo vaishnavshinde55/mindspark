@@ -130,7 +130,7 @@ app.get('/api/students', auth, C, (req, res) => res.json(db.prepare(`
 // Crisis alerts from all three places a student can write: chatbot, journal and counsellor chat
 app.get('/api/alerts', auth, C, (req, res) => res.json(db.prepare(`
   SELECT * FROM (
-    SELECT 'chatbot' AS source, b.id, b.user_id AS student_id, u.name, b.text, b.created_at FROM bot_chat b JOIN users u ON u.id=b.user_id WHERE u.counsellor_id=? AND b.flagged=1
+    SELECT CASE WHEN b.sender='system' THEN 'private' ELSE 'chatbot' END AS source, b.id, b.user_id AS student_id, u.name, b.text, b.created_at FROM bot_chat b JOIN users u ON u.id=b.user_id WHERE u.counsellor_id=? AND b.flagged=1
     UNION ALL
     SELECT 'journal', j.id, j.user_id, u.name, j.text, j.created_at FROM journal j JOIN users u ON u.id=j.user_id WHERE u.counsellor_id=? AND j.flagged=1
     UNION ALL
@@ -158,7 +158,9 @@ app.post('/api/students/:id/chat', auth, C, mine, (req, res) => {
   // Optional quote: the server looks the text up itself, and only in this student's own journal or chatbot history
   const q = req.body.quote || {}, sid = req.student.id;
   const src = q.source === 'journal' ? db.prepare('SELECT text, created_at FROM journal WHERE id=? AND user_id=?').get(+q.id, sid)
-    : q.source === 'chatbot' ? db.prepare("SELECT text, created_at FROM bot_chat WHERE id=? AND user_id=? AND sender='user'").get(+q.id, sid) : null;
+    : q.source === 'chatbot' ? db.prepare("SELECT text, created_at FROM bot_chat WHERE id=? AND user_id=? AND sender='user'").get(+q.id, sid)
+    // A private-chat alert has no saved text, so its quote carries only the date, never any content
+    : q.source === 'private' ? db.prepare("SELECT '' AS text, created_at FROM bot_chat WHERE id=? AND user_id=? AND sender='system' AND flagged=1").get(+q.id, sid) : null;
   if (src) db.prepare('UPDATE messages SET quote_text=?, quote_source=?, quote_at=? WHERE id=?')
     .run(src.text.length > 300 ? src.text.slice(0, 300) + '…' : src.text, q.source, src.created_at, r.lastInsertRowid);
   res.status(201).json({ ok: true });

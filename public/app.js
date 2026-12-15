@@ -20,7 +20,8 @@ async function api(path, method = 'GET', body) {
 }
 function bubble(box, text, cls) { const el = h('div', { class: 'b ' + cls }, text); box.append(el); box.scrollTop = 1e9; return el; }
 function show(v) { ['auth', 'student', 'counsellor'].forEach(x => $('#' + x).hidden = x !== v); $('#logout').hidden = v === 'auth'; }
-function logout() { token = null; localStorage.removeItem('ms_token'); clearInterval(poll); show('auth'); }
+// Reload on logout so nothing from the previous account (chats, journal) stays in the page on a shared device
+function logout() { token = null; localStorage.removeItem('ms_token'); clearInterval(poll); location.reload(); }
 $('#logout').onclick = logout;
 
 /* ----- login / register ----- */
@@ -158,9 +159,11 @@ async function drawTrend() {
 const shortDate = d => new Date(d.replace(' ', 'T') + 'Z').toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 function msgBubble(box, x, forStudent) {
   const whose = forStudent ? 'your' : 'their';
-  const label = x.quote_source && `↩ From ${whose} ${x.quote_source === 'journal' ? 'journal' : 'chatbot chat'}, ${shortDate(x.quote_at)}`;
+  const label = !x.quote_source ? '' : x.quote_source === 'private'
+    ? (forStudent ? `🔒 Your counsellor is following up on your private chat from ${shortDate(x.quote_at)}` : `🔒 Re: crisis alert from a private chat, ${shortDate(x.quote_at)}`)
+    : `↩ From ${whose} ${x.quote_source === 'journal' ? 'journal' : 'chatbot chat'}, ${shortDate(x.quote_at)}`;
   const el = h('div', { class: 'b ' + (x.sender_id === me.id ? 'me' : 'bot') + (x.flagged ? ' flag' : '') },
-    x.quote_text ? h('div', { class: 'quote' }, h('small', {}, label), h('span', {}, x.quote_text)) : '',
+    x.quote_source ? h('div', { class: 'quote' }, h('small', {}, label), x.quote_text ? h('span', {}, x.quote_text) : '') : '',
     (x.flagged ? '⚠ ' : '') + x.text);
   el.dataset.ref = x.id; box.append(el); return el;
 }
@@ -260,8 +263,9 @@ function chatBox(id, name, focus, quote) {
   const preview = h('div', { class: 'quote preview', hidden: '' });
   const setQuote = q => {
     quote = q; preview.hidden = !q; if (!q) return;
-    preview.replaceChildren(h('small', {}, `↩ Replying to their ${q.source === 'journal' ? 'journal' : 'chatbot chat'}, ${shortDate(q.at)}`),
-      h('span', {}, q.text), h('button', { class: 'x', title: 'Remove quote', onclick: () => setQuote(null) }, '✕'));
+    preview.replaceChildren(h('small', {}, q.source === 'private' ? `🔒 Re: crisis alert from a private chat, ${shortDate(q.at)}`
+      : `↩ Replying to their ${q.source === 'journal' ? 'journal' : 'chatbot chat'}, ${shortDate(q.at)}`),
+      q.source === 'private' ? h('span', {}, 'The message itself is private. The student will see that you are following up on it.') : h('span', {}, q.text), h('button', { class: 'x', title: 'Remove quote', onclick: () => setQuote(null) }, '✕'));
   };
   setQuote(quote);
   const refresh = async () => {
@@ -293,15 +297,18 @@ async function openStudent(id, { tab, focus } = {}) {
       : h('p', { class: 'note' }, 'No journal entries yet.'),
     Journal: () => d.journal.length ? h('div', {}, d.journal.map(e => h('div', { class: 'entry' + (e.flagged ? ' flag' : ''), 'data-ref': e.id }, h('small', {}, `${e.flagged ? '⚠ ' : ''}${fmt(e.created_at)} · mood ${e.mood}/5 ${EMOJI[e.mood - 1]} · ${e.tag}${e.sentiment ? ' · ' + e.sentiment : ''}${themesOf(e).length ? ' · themes: ' + themesOf(e).join(', ') : ''}`), longText(e.text, tab === 'Journal' && e.id === focus), replyBtn('journal', e))))
       : h('p', { class: 'note' }, 'No journal entries yet.'),
-    Chatbot: () => d.bot.length ? h('div', {}, d.bot.map(m => h('div', { class: 'b ' + (m.sender === 'user' ? 'me' : 'bot') + (m.flagged ? ' flag' : ''), 'data-ref': m.id }, (m.flagged ? '⚠ ' : '') + (m.sender === 'system' ? fmt(m.created_at) + ' · ' : '') + m.text,
-      m.sender === 'user' && m.flagged ? replyBtn('chatbot', m) : '')))
+    Chatbot: () => d.bot.length ? h('div', {}, d.bot.map(m => m.sender === 'system'
+      // Private-chat alert: no message text exists, so show a content-free card the counsellor can still reply to
+      ? h('div', { class: 'b bot flag private', 'data-ref': m.id }, `🔒 Crisis words detected in a private conversation, ${fmt(m.created_at)}. Content is private.`, replyBtn('private', m))
+      : h('div', { class: 'b ' + (m.sender === 'user' ? 'me' : 'bot') + (m.flagged ? ' flag' : ''), 'data-ref': m.id }, (m.flagged ? '⚠ ' : '') + m.text,
+        m.sender === 'user' && m.flagged ? replyBtn('chatbot', m) : '')))
       : h('p', { class: 'note' }, 'No saved chatbot conversations.'),
     Chat: () => chatBox(id, d.student.name, tab === 'Chat' && focus, pending)
   };
   const body = h('div', {}), nav = h('nav', { class: 'subtabs' });
   let pending = null;   // quote waiting to be attached when switching to Chat
   const replyBtn = (source, x) => h('button', { class: 'more reply', onclick: ev => {
-    ev.stopPropagation(); pending = { source, id: x.id, text: x.text.length > 300 ? x.text.slice(0, 300) + '…' : x.text, at: x.created_at }; pick('Chat'); pending = null;
+    ev.stopPropagation(); pending = { source, id: x.id, text: source === 'private' ? '' : x.text.length > 300 ? x.text.slice(0, 300) + '…' : x.text, at: x.created_at }; pick('Chat'); pending = null;
   } }, '↩ Reply in chat');
   const pick = k => { clearInterval(poll); nav.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.textContent === k)); body.replaceChildren(panes[k]()); };
   const first = tab || (waiting.has(id) ? 'Chat' : 'Mood');
@@ -316,9 +323,11 @@ async function openStudent(id, { tab, focus } = {}) {
 async function loadAlerts() {
   const a = await api('/alerts'), box = $('#alerts'); box.replaceChildren();
   if (!a.length) return box.append(h('p', { class: 'note card' }, 'No crisis alerts. Alerts appear here when a student uses words that suggest they may be in danger, in the chatbot, their journal or a message to you.'));
-  const TAB = { chatbot: 'Chatbot', journal: 'Journal', chat: 'Chat' };
+  const TAB = { chatbot: 'Chatbot', private: 'Chatbot', journal: 'Journal', chat: 'Chat' };
+  const LABEL = { chatbot: 'Chatbot', private: 'Private chat', journal: 'Journal', chat: 'Chat' };
   a.forEach(x => box.append(h('div', { class: 'entry alert', onclick: () => openStudent(x.student_id, { tab: TAB[x.source], focus: x.id }) },
-    h('small', {}, h('span', { class: 'chip src' }, TAB[x.source]), ` ${fmt(x.created_at)} · ${x.name}`), h('p', {}, '⚠ ' + x.text))));
+    h('small', {}, h('span', { class: 'chip src' }, LABEL[x.source]), ` ${fmt(x.created_at)} · ${x.name}`),
+    h('p', {}, x.source === 'private' ? '🔒 Crisis words detected in a private conversation. Content is private.' : '⚠ ' + x.text))));
 }
 
 /* ----- privacy controls ----- */

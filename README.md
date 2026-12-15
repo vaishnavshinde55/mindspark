@@ -26,7 +26,7 @@ A counsellor only sees their **own** students.
 
 ## Privacy
 - Saved journal entries and chats are stored on the server and visible to the student's counsellor. Students **consent at sign-up**.
-- **Private chat** mode: nothing is saved and the counsellor cannot read it. **Safety exception:** if a crisis keyword is detected, the counsellor receives an alert with no message text.
+- **Private chat** mode: nothing is saved and the counsellor cannot read it. **Safety exception:** if a crisis keyword is detected, the counsellor receives an alert with no message text, and can follow up in chat (the reply only says it is about a private chat, never what was written).
 - Students can **export** their data, or **delete their account** (which erases everything, including the counsellor's view) from the Privacy tab.
 - **AI mode (optional):** each message is **anonymised first** (names, emails, phone numbers, ID numbers and links removed) and then sent to Google Gemini. This is *not* end-to-end encryption, and anonymising can't catch everything. Crisis messages and journal entries are never sent to the AI.
 - The Gemini **free tier may use prompts to improve Google products**; use a paid key, or leave AI off, for real users. The public demo uses fake data. **Please don't enter real personal feelings in the demo.**
