@@ -137,4 +137,5 @@ function reply(t, { name = '', avoid = [] } = {}) {
   if (x) return { flagged: false, text: `I hear that you're ${x}. ` + pickFrom(FOLLOWUPS) };
   return { flagged: false, text: pickFrom(FALLBACK) };
 }
-module.exports = { reply };
+const isCrisis = t => CRISIS.test(String(t || ''));
+module.exports = { reply, isCrisis };

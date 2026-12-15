@@ -1,5 +1,5 @@
 const express = require('express'), bcrypt = require('bcryptjs'), jwt = require('jsonwebtoken'), path = require('path');
-const db = require('./db'), { reply } = require('./bot'), ai = require('./ai');
+const db = require('./db'), { reply, isCrisis } = require('./bot'), ai = require('./ai');
 require('./seed')();
 
 const SECRET = process.env.JWT_SECRET || 'dev-only-secret-change-me';
@@ -86,12 +86,13 @@ app.post('/api/journal', auth, S, async (req, res) => {
   try {
     const mood = Math.round(+req.body.mood), text = clean(req.body.text, 5000), tag = clean(req.body.tag, 30) || 'None';
     if (!(mood >= 1 && mood <= 5) || !text) return res.status(400).json({ error: 'Mood (1-5) and text are required' });
+    const flagged = isCrisis(text);               // crisis words in a journal entry alert the counsellor (and never go to the AI)
     let ref = null;
-    if (ai.enabled()) { try { ref = await ai.reflectJournal(mood, tag, text, req.user.name.split(/\s+/)); } catch (e) { console.warn('AI reflection fallback:', e.message); } }
+    if (!flagged && ai.enabled()) { try { ref = await ai.reflectJournal(mood, tag, text, req.user.name.split(/\s+/)); } catch (e) { console.warn('AI reflection fallback:', e.message); } }
     ref = ref || ai.localJournal(mood, tag, text);
-    db.prepare('INSERT INTO journal(user_id,mood,tag,text,reflection,sentiment,themes) VALUES(?,?,?,?,?,?,?)')
-      .run(req.user.id, mood, tag, text, ref.reflection, ref.sentiment, JSON.stringify(ref.themes));
-    res.status(201).json(ref);
+    db.prepare('INSERT INTO journal(user_id,mood,tag,text,reflection,sentiment,themes,flagged) VALUES(?,?,?,?,?,?,?,?)')
+      .run(req.user.id, mood, tag, text, ref.reflection, ref.sentiment, JSON.stringify(ref.themes), flagged ? 1 : 0);
+    res.status(201).json({ ...ref, flagged });
   } catch (e) { console.error(e); res.status(500).json({ error: 'Server error' }); }
 });
 app.get('/api/journal', auth, S, (req, res) =>
@@ -102,13 +103,14 @@ app.delete('/api/journal/:id', auth, S, (req, res) => {
 });
 
 /* ---------- student <-> counsellor chat ---------- */
-const thread = sid => db.prepare('SELECT m.id,m.sender_id,u.name,m.text,m.created_at FROM messages m JOIN users u ON u.id=m.sender_id WHERE m.student_id=? ORDER BY m.id').all(sid);
-const post = (sid, from, text) => db.prepare('INSERT INTO messages(student_id,sender_id,text) VALUES(?,?,?)').run(sid, from, text);
+const thread = sid => db.prepare('SELECT m.id,m.sender_id,u.name,m.text,m.flagged,m.created_at FROM messages m JOIN users u ON u.id=m.sender_id WHERE m.student_id=? ORDER BY m.id').all(sid);
+const post = (sid, from, text, flagged = 0) => db.prepare('INSERT INTO messages(student_id,sender_id,text,flagged) VALUES(?,?,?,?)').run(sid, from, text, flagged);
 app.get('/api/counsellor-chat', auth, S, (req, res) => res.json(thread(req.user.id)));
 app.post('/api/counsellor-chat', auth, S, (req, res) => {
   const text = clean(req.body.text, 1000);
   if (!text || !req.user.counsellor_id) return res.status(400).json({ error: 'Cannot send' });
-  post(req.user.id, req.user.id, text); res.status(201).json({ ok: true });
+  const flagged = isCrisis(text);
+  post(req.user.id, req.user.id, text, flagged ? 1 : 0); res.status(201).json({ ok: true, flagged });
 });
 
 /* ---------- counsellor: only their own allotted students ---------- */
@@ -121,11 +123,19 @@ app.get('/api/students', auth, C, (req, res) => res.json(db.prepare(`
   SELECT u.id, u.name,
     (SELECT ROUND(AVG(mood),1) FROM journal j WHERE j.user_id=u.id AND j.created_at>=datetime('now','-7 days')) AS mood_7d,
     (SELECT MAX(created_at) FROM journal j WHERE j.user_id=u.id) AS last_entry,
-    (SELECT COUNT(*) FROM bot_chat b WHERE b.user_id=u.id AND b.flagged=1) AS flags
+    (SELECT COUNT(*) FROM bot_chat b WHERE b.user_id=u.id AND b.flagged=1)
+      + (SELECT COUNT(*) FROM journal j WHERE j.user_id=u.id AND j.flagged=1)
+      + (SELECT COUNT(*) FROM messages m WHERE m.student_id=u.id AND m.sender_id=u.id AND m.flagged=1) AS flags
   FROM users u WHERE u.counsellor_id=? AND u.role='student' ORDER BY flags DESC, mood_7d IS NULL, mood_7d`).all(req.user.id)));
+// Crisis alerts from all three places a student can write: chatbot, journal and counsellor chat
 app.get('/api/alerts', auth, C, (req, res) => res.json(db.prepare(`
-  SELECT b.id, b.user_id AS student_id, u.name, b.text, b.created_at FROM bot_chat b JOIN users u ON u.id=b.user_id
-  WHERE u.counsellor_id=? AND b.flagged=1 ORDER BY b.id DESC LIMIT 50`).all(req.user.id)));
+  SELECT * FROM (
+    SELECT 'chatbot' AS source, b.id, b.user_id AS student_id, u.name, b.text, b.created_at FROM bot_chat b JOIN users u ON u.id=b.user_id WHERE u.counsellor_id=? AND b.flagged=1
+    UNION ALL
+    SELECT 'journal', j.id, j.user_id, u.name, j.text, j.created_at FROM journal j JOIN users u ON u.id=j.user_id WHERE u.counsellor_id=? AND j.flagged=1
+    UNION ALL
+    SELECT 'chat', m.id, m.student_id, u.name, m.text, m.created_at FROM messages m JOIN users u ON u.id=m.student_id WHERE u.counsellor_id=? AND m.sender_id=m.student_id AND m.flagged=1
+  ) ORDER BY created_at DESC, id DESC LIMIT 50`).all(req.user.id, req.user.id, req.user.id)));
 app.get('/api/inbox', auth, C, (req, res) => res.json(db.prepare(`
   SELECT u.id, u.name, m.text, m.sender_id, m.created_at FROM users u
   LEFT JOIN messages m ON m.id=(SELECT MAX(id) FROM messages WHERE student_id=u.id)
@@ -136,8 +146,8 @@ app.get('/api/students/:id/summary', auth, C, mine, (req, res) => {
     student: { id, name: req.student.name, email: req.student.email },
     weekly: db.prepare(`SELECT strftime('%Y-W%W',created_at) AS week, ROUND(AVG(mood),1) AS avg_mood, COUNT(*) AS entries
       FROM journal WHERE user_id=? GROUP BY week ORDER BY week DESC LIMIT 8`).all(id).reverse(),
-    journal: db.prepare('SELECT mood,tag,text,sentiment,themes,created_at FROM journal WHERE user_id=? ORDER BY id DESC LIMIT 20').all(id),
-    bot: db.prepare('SELECT sender,text,flagged,created_at FROM bot_chat WHERE user_id=? ORDER BY id DESC LIMIT 30').all(id).reverse()
+    journal: db.prepare('SELECT id,mood,tag,text,sentiment,themes,flagged,created_at FROM journal WHERE user_id=? ORDER BY id DESC LIMIT 30').all(id),
+    bot: db.prepare('SELECT id,sender,text,flagged,created_at FROM bot_chat WHERE user_id=? ORDER BY id DESC LIMIT 50').all(id).reverse()
   });
 });
 app.get('/api/students/:id/chat', auth, C, mine, (req, res) => res.json(thread(req.student.id)));

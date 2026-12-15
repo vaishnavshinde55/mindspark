@@ -100,7 +100,11 @@ async function loadJournal() {
 $('#save').onclick = async () => {
   const text = $('#entry').value.trim(); if (!text) return;
   const r = await api('/journal', 'POST', { mood: +$('#mood').value, tag: $('#tag').value, text });
-  $('#entry').value = ''; $('#reflectBox').textContent = '💭 ' + r.reflection + (r.themes.length ? '  (themes: ' + r.themes.join(', ') + ')' : ''); $('#reflectBox').hidden = false;
+  $('#entry').value = ''; $('#reflectBox').textContent = '💭 ' + r.reflection + (r.themes.length ? '  (themes: ' + r.themes.join(', ') + ')' : '');
+  if (r.flagged) $('#reflectBox').append(h('div', { class: 'crisis jcrisis' },
+    h('p', {}, "It sounds like you may be going through something really painful. You don't have to face it alone. Your counsellor has been alerted so they can check on you."),
+    h('div', { class: 'row wrap' }, h('a', { class: 'btn', href: 'tel:14416' }, '📞 Tele-MANAS 14416'), h('a', { class: 'btn', href: 'tel:112' }, '🚨 Emergency 112'))));
+  $('#reflectBox').hidden = false;
   loadJournal();
 };
 // Mood trend as a small SVG line chart (no chart library needed)
@@ -202,41 +206,53 @@ function renderStudentList() {
 $('#cSearch').oninput = renderStudentList;
 
 // A chat box with one student; used in the student profile and in Messages
-function chatBox(id, name) {
+function chatBox(id, name, focus) {
   const log = h('div', { class: 'log' }), inp = h('input', { placeholder: 'Message ' + name, autocomplete: 'off' });
-  const refresh = async () => { const m = await api(`/students/${id}/chat`); log.replaceChildren(); if (!m.length) bubble(log, 'No messages yet.', 'bot'); m.forEach(x => bubble(log, x.text, x.sender_id === me.id ? 'me' : 'bot')); };
+  const refresh = async () => {
+    const m = await api(`/students/${id}/chat`); log.replaceChildren(); if (!m.length) bubble(log, 'No messages yet.', 'bot');
+    m.forEach(x => { const el = bubble(log, (x.flagged ? '⚠ ' : '') + x.text, (x.sender_id === me.id ? 'me' : 'bot') + (x.flagged ? ' flag' : '')); el.dataset.ref = x.id; });
+    if (focus) { highlight(log, focus); focus = null; }   // jump to the alert once, then behave like a normal chat
+  };
   const send = async () => { if (!inp.value.trim()) return; await api(`/students/${id}/chat`, 'POST', { text: inp.value }); inp.value = ''; refresh(); $('#waitChip')?.remove(); await loadOverview(); renderStudentList(); };
   inp.onkeydown = onEnter(send);
   refresh(); clearInterval(poll); poll = setInterval(refresh, 4000);
   return h('div', {}, log, h('div', { class: 'row' }, inp, h('button', { onclick: send }, 'Send')));
 }
 
-async function openStudent(id) {
+// Scroll to an alerted item inside a pane and highlight it briefly
+function highlight(root, ref) {
+  const el = root.querySelector(`[data-ref="${ref}"]`); if (!el) return;
+  el.classList.add('hl'); el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+async function openStudent(id, { tab, focus } = {}) {
   openId = id; cTab('cStudents'); renderStudentList();
   const d = await api(`/students/${id}/summary`), box = $('#cDetail');
   const panes = {
     Mood: () => d.weekly.length ? h('div', {}, h('h3', {}, 'Weekly average mood (1–5)'), h('div', { class: 'bars' }, d.weekly.map(w => h('div', { style: `height:${w.avg_mood / 5 * 100}%` }, h('span', { class: 'emo' }, EMOJI[Math.round(w.avg_mood) - 1]), String(w.avg_mood), h('span', {}, w.week.slice(5))))))
       : h('p', { class: 'note' }, 'No journal entries yet.'),
-    Journal: () => d.journal.length ? h('div', {}, d.journal.map(e => h('div', { class: 'entry' }, h('small', {}, `${fmt(e.created_at)} · mood ${e.mood}/5 ${EMOJI[e.mood - 1]} · ${e.tag}${e.sentiment ? ' · ' + e.sentiment : ''}${themesOf(e).length ? ' · themes: ' + themesOf(e).join(', ') : ''}`), h('p', {}, e.text))))
+    Journal: () => d.journal.length ? h('div', {}, d.journal.map(e => h('div', { class: 'entry' + (e.flagged ? ' flag' : ''), 'data-ref': e.id }, h('small', {}, `${e.flagged ? '⚠ ' : ''}${fmt(e.created_at)} · mood ${e.mood}/5 ${EMOJI[e.mood - 1]} · ${e.tag}${e.sentiment ? ' · ' + e.sentiment : ''}${themesOf(e).length ? ' · themes: ' + themesOf(e).join(', ') : ''}`), h('p', {}, e.text))))
       : h('p', { class: 'note' }, 'No journal entries yet.'),
-    Chatbot: () => d.bot.length ? h('div', {}, d.bot.map(m => h('div', { class: 'b ' + (m.sender === 'user' ? 'me' : 'bot') + (m.flagged ? ' flag' : '') }, (m.flagged ? '⚠ ' : '') + (m.sender === 'system' ? fmt(m.created_at) + ' · ' : '') + m.text)))
+    Chatbot: () => d.bot.length ? h('div', {}, d.bot.map(m => h('div', { class: 'b ' + (m.sender === 'user' ? 'me' : 'bot') + (m.flagged ? ' flag' : ''), 'data-ref': m.id }, (m.flagged ? '⚠ ' : '') + (m.sender === 'system' ? fmt(m.created_at) + ' · ' : '') + m.text)))
       : h('p', { class: 'note' }, 'No saved chatbot conversations.'),
-    Chat: () => chatBox(id, d.student.name)
+    Chat: () => chatBox(id, d.student.name, tab === 'Chat' && focus)
   };
   const body = h('div', {}), nav = h('nav', { class: 'subtabs' });
   const pick = k => { clearInterval(poll); nav.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.textContent === k)); body.replaceChildren(panes[k]()); };
+  const first = tab || (waiting.has(id) ? 'Chat' : 'Mood');
   Object.keys(panes).forEach(k => nav.append(h('button', { onclick: () => pick(k) }, k)));
   box.replaceChildren(h('h2', {}, d.student.name), h('p', { class: 'note' }, d.student.email),
     waiting.has(id) ? h('p', {}, h('span', { class: 'chip', id: 'waitChip', style: 'margin:0' }, '💬 Waiting for your reply in Chat')) : '', nav, body);
-  pick(waiting.has(id) ? 'Chat' : 'Mood');
-  if (window.innerWidth <= 700) box.scrollIntoView({ behavior: 'smooth' });
+  pick(first);
+  if (focus && first !== 'Chat') highlight(body, focus);           // Chat highlights itself after it loads
+  else if (window.innerWidth <= 700) box.scrollIntoView({ behavior: 'smooth' });
 }
 
 async function loadAlerts() {
   const a = await api('/alerts'), box = $('#alerts'); box.replaceChildren();
-  if (!a.length) return box.append(h('p', { class: 'note card' }, 'No crisis alerts. Alerts appear here when a student uses words that suggest they may be in danger.'));
-  a.forEach(x => box.append(h('div', { class: 'entry alert', onclick: () => openStudent(x.student_id) },
-    h('small', {}, `${fmt(x.created_at)} · ${x.name}`), h('p', {}, '⚠ ' + x.text))));
+  if (!a.length) return box.append(h('p', { class: 'note card' }, 'No crisis alerts. Alerts appear here when a student uses words that suggest they may be in danger, in the chatbot, their journal or a message to you.'));
+  const TAB = { chatbot: 'Chatbot', journal: 'Journal', chat: 'Chat' };
+  a.forEach(x => box.append(h('div', { class: 'entry alert', onclick: () => openStudent(x.student_id, { tab: TAB[x.source], focus: x.id }) },
+    h('small', {}, h('span', { class: 'chip src' }, TAB[x.source]), ` ${fmt(x.created_at)} · ${x.name}`), h('p', {}, '⚠ ' + x.text))));
 }
 
 /* ----- privacy controls ----- */

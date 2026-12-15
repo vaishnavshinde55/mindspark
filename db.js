@@ -23,5 +23,6 @@ CREATE TABLE IF NOT EXISTS messages(
   created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 `);
 // Journal reflection columns (added later; ignore the error if they already exist)
-for (const col of ['reflection TEXT', 'sentiment TEXT', 'themes TEXT']) { try { db.exec('ALTER TABLE journal ADD COLUMN ' + col); } catch {} }
+for (const col of ['reflection TEXT', 'sentiment TEXT', 'themes TEXT', 'flagged INTEGER DEFAULT 0']) { try { db.exec('ALTER TABLE journal ADD COLUMN ' + col); } catch {} }
+try { db.exec('ALTER TABLE messages ADD COLUMN flagged INTEGER DEFAULT 0'); } catch {}   // crisis words in a message to the counsellor
 module.exports = db;

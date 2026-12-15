@@ -3,7 +3,9 @@ const bcrypt = require('bcryptjs');
 const db = require('./db');
 const byEmail = e => db.prepare('SELECT id FROM users WHERE email=?').get(e);
 const addUser = db.prepare('INSERT INTO users(name,email,password_hash,role,counsellor_id,phone,consent) VALUES(?,?,?,?,?,?,?)');
-const addJournal = db.prepare("INSERT INTO journal(user_id,mood,tag,text,created_at) VALUES(?,?,?,?,datetime('now',?))");
+const { isCrisis } = require('./bot');
+const journal = db.prepare("INSERT INTO journal(user_id,mood,tag,text,flagged,created_at) VALUES(?,?,?,?,?,datetime('now',?))");
+const addJournal = { run: (u, m, t, x, when) => journal.run(u, m, t, x, isCrisis(x) ? 1 : 0, when) };
 const addBot = db.prepare("INSERT INTO bot_chat(user_id,sender,text,flagged,created_at) VALUES(?,?,?,?,datetime('now',?))");
 const addMsg = db.prepare("INSERT INTO messages(student_id,sender_id,text,created_at) VALUES(?,?,?,datetime('now',?))");
 
@@ -25,12 +27,12 @@ function seed() {
     addMsg.run(s, asha, 'Hi! I am Dr. Asha, your allotted counsellor. Message me any time.', '-27 days');
   }
 
-  // Demo Student 2: mood falling over recent weeks, one crisis alert and an unanswered message
+  // Demo Student 2: mood falling over recent weeks, crisis alerts from the chatbot and the journal, and an unanswered message
   if (!byEmail('student2@mindspark.demo')) {
     const s = addUser.run('Demo Student 2', 'student2@mindspark.demo', bcrypt.hashSync('student123', 10), 'student', asha, null, 1).lastInsertRowid;
     [[26, 4, 'None', 'Joined the coding club today, met some nice people.'], [22, 3, 'Placements', 'Seniors keep talking about placements. Feeling behind.'],
      [18, 3, 'Sleep', 'Stayed up till 3 am finishing an assignment.'], [13, 2, 'Placements', 'Got rejected in the first round of an internship test.'],
-     [8, 2, 'Loneliness', 'Skipped the club meeting. Did not feel like talking to anyone.'], [4, 1, 'Family', 'Parents asked about marks again. I feel like I am letting everyone down.'],
+     [8, 2, 'Loneliness', 'Skipped the club meeting. Did not feel like talking to anyone.'], [4, 1, 'Family', 'Parents asked about marks again. Sometimes I think everyone would be better off without me.'],
      [1, 2, 'Sleep', 'Could not sleep properly this week. Tired all the time.']]
       .forEach(([d, m, t, x]) => addJournal.run(s, m, t, x, `-${d} days`));
     [['user', 'I failed the internship test and everyone else got through', 0, '-13 days'],

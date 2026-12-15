@@ -13,14 +13,14 @@ Students face loneliness and exam/placement pressure, but stigma and limited acc
 | Module | What it does |
 |---|---|
 | **Chatbot** | Supportive conversation. Optional **Gemini AI mode** (anonymised), with a rule-based fallback. Crisis language is detected *before* any AI is called, and shows one-tap Tele-MANAS, 112 and counsellor buttons. |
-| **Journal** | Mood (1–5), stressor and free text. Each entry gets a short reflection, sentiment and themes. Students see a 30-day mood trend. |
+| **Journal** | Mood (1–5), stressor and free text. Each entry gets a short reflection, sentiment and themes. Students see a 30-day mood trend. Crisis words in an entry show helplines and alert the counsellor. |
 | **Stress-relief games** | Guided box breathing (4-4-4-4) and bubble pop. |
 | **My Counsellor** | Every student is auto-allotted **one counsellor**. In the demo, new sign-ups go to Dr. Asha Rao so they appear in her dashboard; in a real deployment, students go to the counsellor with the fewest students. Chat (refreshes every 4 s) or call. |
 
 **Counsellor dashboard,** in three sections:
 - **Overview:** student count, average 7-day mood across all of the counsellor's students, crisis alerts, students waiting for a reply, and a "needs attention" list (alerts, low mood, unanswered messages, no journal entry in 7 days).
 - **Students:** searchable list with each student's 7-day mood; each profile has Mood (weekly chart with mood emoji), Journal (with sentiment and themes), Chatbot and Chat tabs.
-- **Alerts:** every crisis-flagged message across the counsellor's students, newest first.
+- **Alerts:** crisis words from the chatbot, journal entries and messages to the counsellor, each labelled with its source. Clicking an alert opens that student's Chatbot, Journal or Chat tab and highlights the exact message or entry.
 
 A counsellor only sees their **own** students.
 
@@ -28,7 +28,7 @@ A counsellor only sees their **own** students.
 - Saved journal entries and chats are stored on the server and visible to the student's counsellor. Students **consent at sign-up**.
 - **Private chat** mode: nothing is saved and the counsellor cannot read it. **Safety exception:** if a crisis keyword is detected, the counsellor receives an alert with no message text.
 - Students can **export** their data, or **delete their account** (which erases everything, including the counsellor's view) from the Privacy tab.
-- **AI mode (optional):** each message is **anonymised first** (names, emails, phone numbers, ID numbers and links removed) and then sent to Google Gemini. This is *not* end-to-end encryption, and anonymising can't catch everything. Crisis messages are never sent to the AI.
+- **AI mode (optional):** each message is **anonymised first** (names, emails, phone numbers, ID numbers and links removed) and then sent to Google Gemini. This is *not* end-to-end encryption, and anonymising can't catch everything. Crisis messages and journal entries are never sent to the AI.
 - The Gemini **free tier may use prompts to improve Google products**; use a paid key, or leave AI off, for real users. The public demo uses fake data. **Please don't enter real personal feelings in the demo.**
 - Not therapy or medical advice.
 
@@ -82,7 +82,7 @@ Open the live link in Chrome or Edge and click **Install app**. On a phone: brow
 | GET / POST | `/api/students/:id/chat` | counsellor | Chat with a student |
 
 ## Database
-`users` (role, `counsellor_id` = allotment) · `journal` (+ reflection, sentiment, themes) · `bot_chat` (with `flagged`) · `messages` (student↔counsellor)
+`users` (role, `counsellor_id` = allotment) · `journal` (+ reflection, sentiment, themes, `flagged`) · `bot_chat` (with `flagged`) · `messages` (student↔counsellor, with `flagged`)
 
 ## Background research
 - Consulted psychology interns from nearby colleges to shape the support resources.
