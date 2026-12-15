@@ -88,12 +88,28 @@ async function sendBot() {
 const onEnter = fn => e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); fn(); } };
 $('#send').onclick = sendBot; $('#msg').onkeydown = onEnter(sendBot);
 
+// Long journal text shows 4 lines with a "Read more" toggle; short text shows no toggle.
+// A ResizeObserver decides, so it also works for entries rendered in a hidden tab.
+function longText(text, open = false) {
+  const p = h('p', { class: 'jtext' + (open ? '' : ' clamp') }, text);
+  const more = h('button', { class: 'more', hidden: '' }, open ? 'Show less' : 'Read more');
+  const toggle = () => { const c = p.classList.toggle('clamp'); more.textContent = c ? 'Read more' : 'Show less'; };
+  more.onclick = e => { e.stopPropagation(); toggle(); };
+  p.onclick = () => { if (!more.hidden && p.classList.contains('clamp')) toggle(); };
+  new ResizeObserver(() => {
+    if (!p.clientWidth) return;                       // still in a hidden tab
+    const was = p.classList.contains('clamp'); p.classList.add('clamp');
+    more.hidden = p.scrollHeight <= p.clientHeight + 2;   // is it longer than 4 lines?
+    if (!was) p.classList.remove('clamp');
+  }).observe(p);
+  return h('div', {}, p, more);
+}
 const themesOf = e => { try { return JSON.parse(e.themes || '[]'); } catch { return []; } };
 async function loadJournal() {
   const box = $('#entries'); box.replaceChildren();
   (await api('/journal')).forEach(e => box.append(h('div', { class: 'entry' },
     h('small', {}, `${fmt(e.created_at)} · mood ${e.mood}/5 · ${e.tag}${e.sentiment ? ' · ' + e.sentiment : ''} `, h('button', { onclick: async () => { await api('/journal/' + e.id, 'DELETE'); loadJournal(); } }, '✕')),
-    h('p', {}, e.text),
+    longText(e.text),
     e.reflection ? h('p', { class: 'reflect' }, '💭 ' + e.reflection) : '')));
   drawTrend();
 }
@@ -230,7 +246,7 @@ async function openStudent(id, { tab, focus } = {}) {
   const panes = {
     Mood: () => d.weekly.length ? h('div', {}, h('h3', {}, 'Weekly average mood (1–5)'), h('div', { class: 'bars' }, d.weekly.map(w => h('div', { style: `height:${w.avg_mood / 5 * 100}%` }, h('span', { class: 'emo' }, EMOJI[Math.round(w.avg_mood) - 1]), String(w.avg_mood), h('span', {}, w.week.slice(5))))))
       : h('p', { class: 'note' }, 'No journal entries yet.'),
-    Journal: () => d.journal.length ? h('div', {}, d.journal.map(e => h('div', { class: 'entry' + (e.flagged ? ' flag' : ''), 'data-ref': e.id }, h('small', {}, `${e.flagged ? '⚠ ' : ''}${fmt(e.created_at)} · mood ${e.mood}/5 ${EMOJI[e.mood - 1]} · ${e.tag}${e.sentiment ? ' · ' + e.sentiment : ''}${themesOf(e).length ? ' · themes: ' + themesOf(e).join(', ') : ''}`), h('p', {}, e.text))))
+    Journal: () => d.journal.length ? h('div', {}, d.journal.map(e => h('div', { class: 'entry' + (e.flagged ? ' flag' : ''), 'data-ref': e.id }, h('small', {}, `${e.flagged ? '⚠ ' : ''}${fmt(e.created_at)} · mood ${e.mood}/5 ${EMOJI[e.mood - 1]} · ${e.tag}${e.sentiment ? ' · ' + e.sentiment : ''}${themesOf(e).length ? ' · themes: ' + themesOf(e).join(', ') : ''}`), longText(e.text, tab === 'Journal' && e.id === focus))))
       : h('p', { class: 'note' }, 'No journal entries yet.'),
     Chatbot: () => d.bot.length ? h('div', {}, d.bot.map(m => h('div', { class: 'b ' + (m.sender === 'user' ? 'me' : 'bot') + (m.flagged ? ' flag' : ''), 'data-ref': m.id }, (m.flagged ? '⚠ ' : '') + (m.sender === 'system' ? fmt(m.created_at) + ' · ' : '') + m.text)))
       : h('p', { class: 'note' }, 'No saved chatbot conversations.'),
