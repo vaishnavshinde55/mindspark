@@ -11,9 +11,11 @@ const addMsg = db.prepare("INSERT INTO messages(student_id,sender_id,text,create
 
 function seed() {
   if (!byEmail('asha@mindspark.demo')) {
-    addUser.run('Dr. Asha Rao', 'asha@mindspark.demo', bcrypt.hashSync('counsellor123', 10), 'counsellor', null, '+910000000001', 0);
-    addUser.run('Dr. Rohan Mehta', 'rohan@mindspark.demo', bcrypt.hashSync('counsellor123', 10), 'counsellor', null, '+910000000002', 0);
+    addUser.run('Dr. Asha Rao', 'asha@mindspark.demo', bcrypt.hashSync('counsellor123', 10), 'counsellor', null, null, 0);   // demo counsellors have no phone line
+    addUser.run('Dr. Rohan Mehta', 'rohan@mindspark.demo', bcrypt.hashSync('counsellor123', 10), 'counsellor', null, null, 0);
   }
+  // Older databases gave the demo counsellors fake numbers; remove them so no button dials a made-up number
+  db.prepare("UPDATE users SET phone=NULL WHERE phone IN ('+910000000001','+910000000002')").run();
   const asha = byEmail('asha@mindspark.demo').id;
 
   // Demo Student 1: a steady semester with an exam-time dip

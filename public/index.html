@@ -70,6 +70,10 @@
     </section>
     <section id="cchat" class="tab">
       <div class="card row between"><span>Your counsellor: <b id="cname">–</b></span><a id="call" class="btn" href="#">📞 Call</a></div>
+      <dialog id="callDlg">
+        <p id="callMsg"></p>
+        <div class="row between"><button id="callNo" class="ghost">Cancel</button><a class="btn" href="tel:14416" id="callYes">📞 Call 14416</a></div>
+      </dialog>
       <div id="clog" class="log"></div>
       <div class="row"><input id="cmsg" placeholder="Message your counsellor" autocomplete="off"><button id="csend">Send</button></div>
     </section>

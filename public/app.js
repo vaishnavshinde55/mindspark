@@ -60,7 +60,18 @@ async function initStudent() {
   $('#aiNote').textContent = note; $('#aiStatus').textContent = note;
   loadJournal();
   const c = me.counsellor; $('#cname').textContent = c ? c.name : 'Not allotted yet';
-  $('#call').hidden = !(c && c.phone); if (c && c.phone) $('#call').href = 'tel:' + c.phone;
+  // A counsellor with a real phone number is dialled directly. The demo counsellors have none,
+  // so Call first asks whether to ring Tele-MANAS (Govt. of India, free, 24x7) instead.
+  $('#call').hidden = !c;
+  if (c && c.phone) { $('#call').href = 'tel:' + c.phone; $('#call').onclick = null; }
+  else if (c) {
+    $('#call').href = '#';
+    $('#call').onclick = e => {
+      e.preventDefault();
+      $('#callMsg').textContent = `${c.name} is a demo counsellor and has no phone line. Call Tele-MANAS (14416, free, 24×7) instead?`;
+      $('#callDlg').showModal();
+    };
+  }
 }
 // Crisis reply: message plus one-tap helplines and a shortcut to the counsellor chat
 function crisisCard(text, alerted) {
@@ -154,6 +165,9 @@ async function sendCChat() {
   await api('/counsellor-chat', 'POST', { text: t }); loadCChat();
 }
 $('#csend').onclick = sendCChat; $('#cmsg').onkeydown = onEnter(sendCChat);
+
+$('#callNo').onclick = () => $('#callDlg').close();
+$('#callYes').onclick = () => $('#callDlg').close();   // the tel: link still opens the dialer
 
 /* ----- games ----- */
 let bTimer = null;
