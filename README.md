@@ -4,7 +4,7 @@
 
 > Smart India Hackathon 2025 project (team of 5), built for **Problem Statement 25092: Digital Mental Health and Psychological Support System for Students in Higher Education**. A full-stack, installable web app where students can chat with a supportive companion, journal, relax with stress-relief games, and stay connected to **one allotted counsellor** who can follow their wellbeing week by week.
 
-**Live demo:** https://mindspark-7u24.onrender.com (first load may take about a minute; demo login: student@mindspark.demo / student123)
+**Live demo:** https://mindspark-7u24.onrender.com (first load may take about a minute; demo logins are listed on the login page)
 
 ## The problem
 Students face loneliness and exam/placement pressure, but stigma and limited access keep many from seeking help. Counsellors rarely see early warning signs.
@@ -17,11 +17,10 @@ Students face loneliness and exam/placement pressure, but stigma and limited acc
 | **Stress-relief games** | Guided box breathing (4-4-4-4) and bubble pop. |
 | **My Counsellor** | Every student is auto-allotted **one counsellor** (fewest students first). Chat (refreshes every 4 s) or call. |
 
-**Counsellor dashboard,** in four sections:
-- **Overview:** student count, average 7-day mood, crisis alerts, messages waiting for a reply, and a "needs attention" list (alerts, low mood, unanswered messages, no journal entry in 7 days).
-- **Students:** searchable list; each student's profile has Mood (weekly chart), Journal (with sentiment and themes), Chatbot and Chat tabs.
+**Counsellor dashboard,** in three sections:
+- **Overview:** student count, average 7-day mood across all of the counsellor's students, crisis alerts, students waiting for a reply, and a "needs attention" list (alerts, low mood, unanswered messages, no journal entry in 7 days).
+- **Students:** searchable list with each student's 7-day mood; each profile has Mood (weekly chart with mood emoji), Journal (with sentiment and themes), Chatbot and Chat tabs.
 - **Alerts:** every crisis-flagged message across the counsellor's students, newest first.
-- **Messages:** one inbox for all student conversations, showing who is waiting for a reply.
 
 A counsellor only sees their **own** students.
 
@@ -55,7 +54,8 @@ Demo accounts (created on first run):
 
 | Role | Email | Password |
 |---|---|---|
-| Student | student@mindspark.demo | student123 |
+| Student 1 | student@mindspark.demo | student123 |
+| Student 2 | student2@mindspark.demo | student123 |
 | Counsellor | asha@mindspark.demo | counsellor123 |
 
 **Enable AI mode (optional):** get a key from Google AI Studio and set `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`, default `gemini-flash-latest`). Without a key, the rule-based chatbot is used. Never commit your key; on Render add it under *Environment Variables*.
@@ -76,7 +76,7 @@ Open the live link in Chrome or Edge and click **Install app**. On a phone: brow
 | GET / DELETE | `/api/me/export`, `/api/me` | student | Export data, delete account and all data |
 | GET / POST | `/api/counsellor-chat` | student | Chat with own counsellor |
 | GET | `/api/students`, `/api/students/:id/summary` | counsellor | Allotted students, weekly mood, journal, chat log |
-| GET | `/api/alerts`, `/api/inbox` | counsellor | Crisis alerts, latest message per student |
+| GET | `/api/alerts`, `/api/inbox` | counsellor | Crisis alerts, latest message per student (for "waiting for reply") |
 | GET / POST | `/api/students/:id/chat` | counsellor | Chat with a student |
 
 ## Database

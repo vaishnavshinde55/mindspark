@@ -31,7 +31,12 @@
     <p id="consentRow" hidden><label><input id="consent" type="checkbox" style="width:auto"> I agree to share my journal and chat data with my allotted counsellor.</label></p>
     <p id="aErr" class="err"></p>
     <button id="aGo">Log in</button>
-    <p class="note">Demo logins: student@mindspark.demo / student123 · asha@mindspark.demo / counsellor123</p>
+    <div id="demo">
+      <b>Demo logins</b> <span class="note">(tap one to fill it in)</span>
+      <div class="drow" data-email="student@mindspark.demo" data-pw="student123"><b>Student 1</b><span><code>student@mindspark.demo</code><br>Password: <code>student123</code></span></div>
+      <div class="drow" data-email="student2@mindspark.demo" data-pw="student123"><b>Student 2</b><span><code>student2@mindspark.demo</code><br>Password: <code>student123</code></span></div>
+      <div class="drow" data-email="asha@mindspark.demo" data-pw="counsellor123"><b>Counsellor</b><span><code>asha@mindspark.demo</code><br>Password: <code>counsellor123</code></span></div>
+    </div>
   </section>
 
   <section id="student" hidden>
@@ -100,7 +105,6 @@
       <button data-tab="cOverview" class="active">Overview</button>
       <button data-tab="cStudents">Students</button>
       <button data-tab="cAlerts">Alerts <span id="alertCount" class="badge" hidden></span></button>
-      <button data-tab="cInbox">Messages <span id="inboxCount" class="badge" hidden></span></button>
     </nav>
     <section id="cOverview" class="tab active">
       <div id="stats" class="stats"></div>
@@ -115,12 +119,6 @@
     <section id="cAlerts" class="tab">
       <p class="note">Crisis keywords detected in students' chatbot messages, newest first. Private chats show an alert without the message text.</p>
       <div id="alerts"></div>
-    </section>
-    <section id="cInbox" class="tab">
-      <div class="split">
-        <div id="inbox"></div>
-        <div id="inboxChat" class="card"></div>
-      </div>
     </section>
   </section>
 </main>

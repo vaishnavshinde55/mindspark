@@ -6,7 +6,7 @@ header{text-align:center;padding:22px 12px 8px;position:relative}header h1{margi
 .hbtns{position:absolute;left:14px;right:14px;top:14px;display:flex;pointer-events:none}
 .hbtns button{pointer-events:auto;background:transparent;color:var(--text);border:1px solid var(--border)}
 #logout{margin-left:auto}
-@media(max-width:640px){nav{gap:6px}nav button{padding:6px 10px;font-size:13px}#ctabs{display:grid;grid-template-columns:1fr 1fr}header{padding-top:12px}.hbtns{position:static;margin-bottom:10px}.hbtns button{padding:7px 14px;font-size:14px}header h1{font-size:1.7em}}
+@media(max-width:640px){nav{gap:6px}nav button{padding:6px 10px;font-size:13px}#ctabs{display:grid;grid-template-columns:repeat(3,1fr)}header{padding-top:12px}.hbtns{position:static;margin-bottom:10px}.hbtns button{padding:7px 14px;font-size:14px}header h1{font-size:1.7em}}
 button,.btn{font-family:inherit;background:var(--accent);color:#fff;border:0;padding:9px 16px;border-radius:999px;cursor:pointer;font-size:15px;text-decoration:none}
 nav{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
 nav button,.tabbtn{background:transparent;color:var(--text);border:1px solid var(--border)}
@@ -53,3 +53,9 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:20px}
 .alert{cursor:pointer;border-left-color:#e76f51}
 #cDetail h2{margin:0 0 2px}
 @media(max-width:640px){.subtabs{flex-wrap:nowrap}.subtabs button{flex:1;padding:6px 4px;font-size:13px}}
+.bars .emo{position:absolute;top:-24px;left:0;right:0;font-size:18px;color:inherit}.bars{margin-top:28px}
+#demo{margin-top:16px;padding:12px 14px;border:2px solid var(--accent);border-radius:12px;background:color-mix(in srgb,var(--accent) 12%,var(--card))}
+.drow{display:grid;grid-template-columns:92px 1fr;gap:8px;align-items:center;padding:8px 6px;border-top:1px solid var(--border);cursor:pointer;font-size:14px;border-radius:6px}
+.drow:first-of-type{margin-top:8px}.drow:hover{background:color-mix(in srgb,var(--accent) 18%,transparent)}
+#demo code{font-size:13px;color:var(--text)}
+@media(max-width:420px){.drow{grid-template-columns:78px 1fr;font-size:13px;padding:8px 2px}#demo code{font-size:12px}}
