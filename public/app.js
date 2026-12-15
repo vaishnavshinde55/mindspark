@@ -141,29 +141,109 @@ setInterval(() => {
 $('#bubbleReset').onclick = () => { score = 0; $('#score').textContent = 0; $('#field').replaceChildren(); };
 
 /* ----- counsellor ----- */
+// Four sections, like the student side: Overview, Students, Alerts, Messages.
+let cStudents = [], openId = null;
+const cTab = name => {
+  clearInterval(poll);
+  document.querySelectorAll('#ctabs button,#counsellor > .tab').forEach(e => e.classList.toggle('active', e.id === name || e.dataset.tab === name));
+};
+document.querySelectorAll('#ctabs button').forEach(b => b.onclick = () => { cTab(b.dataset.tab); loadCounsellorTab(b.dataset.tab); });
+function loadCounsellorTab(t) {
+  if (t === 'cOverview') loadOverview();
+  if (t === 'cStudents') renderStudentList();
+  if (t === 'cAlerts') loadAlerts();
+  if (t === 'cInbox') loadInbox();
+}
 async function initCounsellor() {
   $('#hello').textContent = 'Welcome, ' + me.name;
-  const list = await api('/students'), box = $('#cList'); box.replaceChildren();
-  if (!list.length) box.append(h('p', { class: 'note' }, 'No students allotted yet.'));
-  list.forEach(s => box.append(h('div', { class: 'stu', onclick: () => openStudent(s.id) },
-    h('b', {}, s.name), h('small', {}, `7-day mood: ${s.mood_7d ?? '–'}` + (s.flags ? ` · ⚠ ${s.flags} flagged message(s)` : '')))));
+  $('#cDetail').replaceChildren(h('p', { class: 'note' }, 'Select a student to see their mood, journal, chatbot conversations and to chat.'));
+  $('#inboxChat').replaceChildren(h('p', { class: 'note' }, 'Select a conversation.'));
+  openId = null; $('#cSearch').value = ''; cTab('cOverview'); await loadOverview();
 }
-async function openStudent(id) {
-  clearInterval(poll);
-  const d = await api(`/students/${id}/summary`), box = $('#cDetail'), log = h('div', { class: 'log' }), inp = h('input', { placeholder: 'Message ' + d.student.name });
-  const refresh = async () => { const m = await api(`/students/${id}/chat`); log.replaceChildren(); m.forEach(x => bubble(log, x.text, x.sender_id === me.id ? 'me' : 'bot')); };
-  const send = async () => { if (!inp.value.trim()) return; await api(`/students/${id}/chat`, 'POST', { text: inp.value }); inp.value = ''; refresh(); };
+const low = s => s.mood_7d != null && s.mood_7d <= 2.5;
+const quiet = s => !s.last_entry || Date.now() - new Date(s.last_entry.replace(' ', 'T') + 'Z') > 7 * 864e5;
+const badge = (el, n) => { el.textContent = n; el.hidden = !n; };
+
+async function loadOverview() {
+  const [list, inbox] = await Promise.all([api('/students'), api('/inbox')]);
+  cStudents = list;
+  const waiting = inbox.filter(m => m.sender_id === m.id), flags = list.reduce((a, s) => a + s.flags, 0);
+  const moods = list.filter(s => s.mood_7d != null), avg = moods.length ? (moods.reduce((a, s) => a + s.mood_7d, 0) / moods.length).toFixed(1) : '–';
+  badge($('#alertCount'), flags); badge($('#inboxCount'), waiting.length);
+  const stat = (n, label, tab) => h('div', { class: tab ? 'stat link' : 'stat', onclick: tab ? () => $(`#ctabs [data-tab=${tab}]`).click() : null }, h('b', {}, String(n)), h('span', {}, label));
+  $('#stats').replaceChildren(
+    stat(list.length, 'Students', 'cStudents'), stat(avg, 'Average mood, last 7 days'),
+    stat(flags, 'Crisis alerts', 'cAlerts'), stat(waiting.length, 'Waiting for your reply', 'cInbox'));
+  const box = $('#attention'); box.replaceChildren();
+  const need = list.map(s => ({ s, why: [
+    s.flags && `⚠ ${s.flags} alert${s.flags > 1 ? 's' : ''}`, low(s) && `Low mood (${s.mood_7d})`,
+    waiting.some(m => m.id === s.id) && 'Waiting for reply', quiet(s) && 'No journal entry in 7 days'].filter(Boolean) })).filter(x => x.why.length);
+  if (!list.length) box.append(h('p', { class: 'note' }, 'No students allotted yet.'));
+  else if (!need.length) box.append(h('p', { class: 'note' }, 'Nothing needs your attention right now.'));
+  need.forEach(({ s, why }) => box.append(h('div', { class: 'stu', onclick: () => openStudent(s.id) },
+    h('b', {}, s.name), h('div', { class: 'chips' }, why.map(w => h('span', { class: 'chip' }, w))))));
+}
+
+function renderStudentList() {
+  const q = $('#cSearch').value.trim().toLowerCase(), box = $('#cList'); box.replaceChildren();
+  const list = cStudents.filter(s => s.name.toLowerCase().includes(q));
+  if (!list.length) box.append(h('p', { class: 'note' }, cStudents.length ? 'No match.' : 'No students allotted yet.'));
+  list.forEach(s => box.append(h('div', { class: s.id === openId ? 'stu sel' : 'stu', onclick: () => openStudent(s.id) },
+    h('b', {}, s.name), h('small', {}, `7-day mood: ${s.mood_7d ?? '–'}` + (s.flags ? ` · ⚠ ${s.flags} alert(s)` : '')),
+    h('small', {}, s.last_entry ? 'Last journal: ' + fmt(s.last_entry) : 'No journal entries yet'))));
+}
+$('#cSearch').oninput = renderStudentList;
+
+// A chat box with one student; used in the student profile and in Messages
+function chatBox(id, name) {
+  const log = h('div', { class: 'log' }), inp = h('input', { placeholder: 'Message ' + name, autocomplete: 'off' });
+  const refresh = async () => { const m = await api(`/students/${id}/chat`); log.replaceChildren(); if (!m.length) bubble(log, 'No messages yet.', 'bot'); m.forEach(x => bubble(log, x.text, x.sender_id === me.id ? 'me' : 'bot')); };
+  const send = async () => { if (!inp.value.trim()) return; await api(`/students/${id}/chat`, 'POST', { text: inp.value }); inp.value = ''; refresh(); loadOverview(); };
   inp.onkeydown = e => { if (e.key === 'Enter') send(); };
-  box.replaceChildren(
-    h('h2', {}, d.student.name),
-    h('h3', {}, 'Weekly average mood (1–5)'),
-    h('div', { class: 'bars' }, d.weekly.map(w => h('div', { style: `height:${w.avg_mood / 5 * 100}%` }, String(w.avg_mood), h('span', {}, w.week.slice(5))))),
-    h('h3', {}, 'Journal entries'),
-    ...d.journal.map(e => h('div', { class: 'entry' }, h('small', {}, `${fmt(e.created_at)} · mood ${e.mood}/5 · ${e.tag}${e.sentiment ? ' · ' + e.sentiment : ''}${themesOf(e).length ? ' · themes: ' + themesOf(e).join(', ') : ''}`), h('p', {}, e.text))),
-    h('h3', {}, 'Chatbot conversations'),
-    ...d.bot.map(m => h('div', { class: 'b ' + (m.sender === 'user' ? 'me' : 'bot') + (m.flagged ? ' flag' : '') }, (m.flagged ? '⚠ ' : '') + (m.sender === 'system' ? fmt(m.created_at) + ' · ' : '') + m.text)),
-    h('h3', {}, 'Chat with student'), log, h('div', { class: 'row' }, inp, h('button', { onclick: send }, 'Send')));
-  refresh(); poll = setInterval(refresh, 4000);
+  refresh(); clearInterval(poll); poll = setInterval(refresh, 4000);
+  return h('div', {}, log, h('div', { class: 'row' }, inp, h('button', { onclick: send }, 'Send')));
+}
+
+async function openStudent(id) {
+  openId = id; cTab('cStudents'); renderStudentList();
+  const d = await api(`/students/${id}/summary`), box = $('#cDetail');
+  const panes = {
+    Mood: () => d.weekly.length ? h('div', {}, h('h3', {}, 'Weekly average mood (1–5)'), h('div', { class: 'bars' }, d.weekly.map(w => h('div', { style: `height:${w.avg_mood / 5 * 100}%` }, String(w.avg_mood), h('span', {}, w.week.slice(5))))))
+      : h('p', { class: 'note' }, 'No journal entries yet.'),
+    Journal: () => d.journal.length ? h('div', {}, d.journal.map(e => h('div', { class: 'entry' }, h('small', {}, `${fmt(e.created_at)} · mood ${e.mood}/5 · ${e.tag}${e.sentiment ? ' · ' + e.sentiment : ''}${themesOf(e).length ? ' · themes: ' + themesOf(e).join(', ') : ''}`), h('p', {}, e.text))))
+      : h('p', { class: 'note' }, 'No journal entries yet.'),
+    Chatbot: () => d.bot.length ? h('div', {}, d.bot.map(m => h('div', { class: 'b ' + (m.sender === 'user' ? 'me' : 'bot') + (m.flagged ? ' flag' : '') }, (m.flagged ? '⚠ ' : '') + (m.sender === 'system' ? fmt(m.created_at) + ' · ' : '') + m.text)))
+      : h('p', { class: 'note' }, 'No saved chatbot conversations.'),
+    Chat: () => chatBox(id, d.student.name)
+  };
+  const body = h('div', {}), nav = h('nav', { class: 'subtabs' });
+  const pick = k => { clearInterval(poll); nav.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.textContent === k)); body.replaceChildren(panes[k]()); };
+  Object.keys(panes).forEach(k => nav.append(h('button', { onclick: () => pick(k) }, k)));
+  box.replaceChildren(h('h2', {}, d.student.name), h('p', { class: 'note' }, d.student.email), nav, body);
+  pick('Mood');
+  if (window.innerWidth <= 700) box.scrollIntoView({ behavior: 'smooth' });
+}
+
+async function loadAlerts() {
+  const a = await api('/alerts'), box = $('#alerts'); box.replaceChildren();
+  if (!a.length) return box.append(h('p', { class: 'note card' }, 'No crisis alerts. Alerts appear here when a student uses words that suggest they may be in danger.'));
+  a.forEach(x => box.append(h('div', { class: 'entry alert', onclick: () => openStudent(x.student_id) },
+    h('small', {}, `${fmt(x.created_at)} · ${x.name}`), h('p', {}, '⚠ ' + x.text))));
+}
+
+async function loadInbox() {
+  const m = await api('/inbox'), box = $('#inbox'); box.replaceChildren();
+  if (!m.length) box.append(h('p', { class: 'note' }, 'No students allotted yet.'));
+  m.forEach(x => {
+    const row = h('div', { class: 'stu' }, h('b', {}, x.name), x.sender_id === x.id ? h('span', { class: 'chip' }, 'Waiting for reply') : '',
+      h('small', {}, x.text ? (x.sender_id === me.id ? 'You: ' : '') + x.text.slice(0, 60) : 'No messages yet'));
+    row.onclick = () => {
+      box.querySelectorAll('.stu').forEach(e => e.classList.remove('sel')); row.classList.add('sel');
+      $('#inboxChat').replaceChildren(h('h3', {}, x.name), chatBox(x.id, x.name));
+      if (window.innerWidth <= 700) $('#inboxChat').scrollIntoView({ behavior: 'smooth' });
+    };
+    box.append(row);
+  });
 }
 /* ----- privacy controls ----- */
 $('#export').onclick = async () => {

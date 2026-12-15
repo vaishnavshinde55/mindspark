@@ -119,7 +119,14 @@ app.get('/api/students', auth, C, (req, res) => res.json(db.prepare(`
     (SELECT ROUND(AVG(mood),1) FROM journal j WHERE j.user_id=u.id AND j.created_at>=datetime('now','-7 days')) AS mood_7d,
     (SELECT MAX(created_at) FROM journal j WHERE j.user_id=u.id) AS last_entry,
     (SELECT COUNT(*) FROM bot_chat b WHERE b.user_id=u.id AND b.flagged=1) AS flags
-  FROM users u WHERE u.counsellor_id=? ORDER BY flags DESC, mood_7d IS NULL, mood_7d`).all(req.user.id)));
+  FROM users u WHERE u.counsellor_id=? AND u.role='student' ORDER BY flags DESC, mood_7d IS NULL, mood_7d`).all(req.user.id)));
+app.get('/api/alerts', auth, C, (req, res) => res.json(db.prepare(`
+  SELECT b.id, b.user_id AS student_id, u.name, b.text, b.created_at FROM bot_chat b JOIN users u ON u.id=b.user_id
+  WHERE u.counsellor_id=? AND b.flagged=1 ORDER BY b.id DESC LIMIT 50`).all(req.user.id)));
+app.get('/api/inbox', auth, C, (req, res) => res.json(db.prepare(`
+  SELECT u.id, u.name, m.text, m.sender_id, m.created_at FROM users u
+  LEFT JOIN messages m ON m.id=(SELECT MAX(id) FROM messages WHERE student_id=u.id)
+  WHERE u.counsellor_id=? AND u.role='student' ORDER BY m.id IS NULL, m.id DESC`).all(req.user.id)));
 app.get('/api/students/:id/summary', auth, C, mine, (req, res) => {
   const id = req.student.id;
   res.json({

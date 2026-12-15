@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#2a9d8f">
+<link rel="icon" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="MindSpark">
@@ -95,10 +96,32 @@
 
   <section id="counsellor" hidden>
     <h2 id="hello"></h2>
-    <div class="split">
-      <div><h3>Your students</h3><div id="cList"></div></div>
-      <div id="cDetail"><p class="note">Select a student to see their weekly mood, journal, chatbot conversations and to chat.</p></div>
-    </div>
+    <nav id="ctabs">
+      <button data-tab="cOverview" class="active">Overview</button>
+      <button data-tab="cStudents">Students</button>
+      <button data-tab="cAlerts">Alerts <span id="alertCount" class="badge" hidden></span></button>
+      <button data-tab="cInbox">Messages <span id="inboxCount" class="badge" hidden></span></button>
+    </nav>
+    <section id="cOverview" class="tab active">
+      <div id="stats" class="stats"></div>
+      <div class="card"><h3>Needs attention</h3><div id="attention"></div></div>
+    </section>
+    <section id="cStudents" class="tab">
+      <div class="split">
+        <div><input id="cSearch" placeholder="Search students" autocomplete="off"><div id="cList"></div></div>
+        <div id="cDetail" class="card"></div>
+      </div>
+    </section>
+    <section id="cAlerts" class="tab">
+      <p class="note">Crisis keywords detected in students' chatbot messages, newest first. Private chats show an alert without the message text.</p>
+      <div id="alerts"></div>
+    </section>
+    <section id="cInbox" class="tab">
+      <div class="split">
+        <div id="inbox"></div>
+        <div id="inboxChat" class="card"></div>
+      </div>
+    </section>
   </section>
 </main>
 <footer>Built for Smart India Hackathon · MIT License</footer>

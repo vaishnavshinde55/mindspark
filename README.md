@@ -17,7 +17,13 @@ Students face loneliness and exam/placement pressure, but stigma and limited acc
 | **Stress-relief games** | Guided box breathing (4-4-4-4) and bubble pop. |
 | **My Counsellor** | Every student is auto-allotted **one counsellor** (fewest students first). Chat (refreshes every 4 s) or call. |
 
-**Counsellor dashboard:** allotted students (flagged and low-mood first), weekly mood chart, journal entries with sentiment and themes, chatbot conversations, and a chat box. A counsellor only sees their **own** students.
+**Counsellor dashboard,** in four sections:
+- **Overview:** student count, average 7-day mood, crisis alerts, messages waiting for a reply, and a "needs attention" list (alerts, low mood, unanswered messages, no journal entry in 7 days).
+- **Students:** searchable list; each student's profile has Mood (weekly chart), Journal (with sentiment and themes), Chatbot and Chat tabs.
+- **Alerts:** every crisis-flagged message across the counsellor's students, newest first.
+- **Messages:** one inbox for all student conversations, showing who is waiting for a reply.
+
+A counsellor only sees their **own** students.
 
 ## Privacy
 - Saved journal entries and chats are stored on the server and visible to the student's counsellor. Students **consent at sign-up**.
@@ -70,6 +76,7 @@ Open the live link in Chrome or Edge and click **Install app**. On a phone: brow
 | GET / DELETE | `/api/me/export`, `/api/me` | student | Export data, delete account and all data |
 | GET / POST | `/api/counsellor-chat` | student | Chat with own counsellor |
 | GET | `/api/students`, `/api/students/:id/summary` | counsellor | Allotted students, weekly mood, journal, chat log |
+| GET | `/api/alerts`, `/api/inbox` | counsellor | Crisis alerts, latest message per student |
 | GET / POST | `/api/students/:id/chat` | counsellor | Chat with a student |
 
 ## Database
