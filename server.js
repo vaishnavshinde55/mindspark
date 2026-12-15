@@ -103,7 +103,7 @@ app.delete('/api/journal/:id', auth, S, (req, res) => {
 });
 
 /* ---------- student <-> counsellor chat ---------- */
-const thread = sid => db.prepare('SELECT m.id,m.sender_id,u.name,m.text,m.flagged,m.created_at FROM messages m JOIN users u ON u.id=m.sender_id WHERE m.student_id=? ORDER BY m.id').all(sid);
+const thread = sid => db.prepare('SELECT m.id,m.sender_id,u.name,m.text,m.flagged,m.quote_text,m.quote_source,m.quote_at,m.created_at FROM messages m JOIN users u ON u.id=m.sender_id WHERE m.student_id=? ORDER BY m.id').all(sid);
 const post = (sid, from, text, flagged = 0) => db.prepare('INSERT INTO messages(student_id,sender_id,text,flagged) VALUES(?,?,?,?)').run(sid, from, text, flagged);
 app.get('/api/counsellor-chat', auth, S, (req, res) => res.json(thread(req.user.id)));
 app.post('/api/counsellor-chat', auth, S, (req, res) => {
@@ -154,7 +154,14 @@ app.get('/api/students/:id/chat', auth, C, mine, (req, res) => res.json(thread(r
 app.post('/api/students/:id/chat', auth, C, mine, (req, res) => {
   const text = clean(req.body.text, 1000);
   if (!text) return res.status(400).json({ error: 'Empty message' });
-  post(req.student.id, req.user.id, text); res.status(201).json({ ok: true });
+  const r = post(req.student.id, req.user.id, text);
+  // Optional quote: the server looks the text up itself, and only in this student's own journal or chatbot history
+  const q = req.body.quote || {}, sid = req.student.id;
+  const src = q.source === 'journal' ? db.prepare('SELECT text, created_at FROM journal WHERE id=? AND user_id=?').get(+q.id, sid)
+    : q.source === 'chatbot' ? db.prepare("SELECT text, created_at FROM bot_chat WHERE id=? AND user_id=? AND sender='user'").get(+q.id, sid) : null;
+  if (src) db.prepare('UPDATE messages SET quote_text=?, quote_source=?, quote_at=? WHERE id=?')
+    .run(src.text.length > 300 ? src.text.slice(0, 300) + '…' : src.text, q.source, src.created_at, r.lastInsertRowid);
+  res.status(201).json({ ok: true });
 });
 
 /* ---------- student: mood trend, privacy controls ---------- */

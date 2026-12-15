@@ -134,10 +134,20 @@ async function drawTrend() {
     `<polyline fill="none" stroke="#2a9d8f" stroke-width="2.5" points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/>` +
     pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="#2a9d8f"><title>${p[2].d}: ${p[2].m}</title></circle>`).join('') + '</svg>';
 }
+// A chat message, with the quoted journal entry or chatbot message above it when there is one
+const shortDate = d => new Date(d.replace(' ', 'T') + 'Z').toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+function msgBubble(box, x, forStudent) {
+  const whose = forStudent ? 'your' : 'their';
+  const label = x.quote_source && `↩ From ${whose} ${x.quote_source === 'journal' ? 'journal' : 'chatbot chat'}, ${shortDate(x.quote_at)}`;
+  const el = h('div', { class: 'b ' + (x.sender_id === me.id ? 'me' : 'bot') + (x.flagged ? ' flag' : '') },
+    x.quote_text ? h('div', { class: 'quote' }, h('small', {}, label), h('span', {}, x.quote_text)) : '',
+    (x.flagged ? '⚠ ' : '') + x.text);
+  el.dataset.ref = x.id; box.append(el); return el;
+}
 async function loadCChat() {
   const box = $('#clog'), m = await api('/counsellor-chat'); box.replaceChildren();
   if (!m.length) bubble(box, 'Say hello to your counsellor 👋', 'bot');
-  m.forEach(x => bubble(box, x.text, x.sender_id === me.id ? 'me' : 'bot'));
+  m.forEach(x => msgBubble(box, x, true)); box.scrollTop = 1e9;
 }
 async function sendCChat() {
   const t = $('#cmsg').value.trim(); if (!t) return; $('#cmsg').value = '';
@@ -222,17 +232,30 @@ function renderStudentList() {
 $('#cSearch').oninput = renderStudentList;
 
 // A chat box with one student; used in the student profile and in Messages
-function chatBox(id, name, focus) {
+function chatBox(id, name, focus, quote) {
   const log = h('div', { class: 'log' }), inp = h('input', { placeholder: 'Message ' + name, autocomplete: 'off' });
+  // Reply preview above the input (set by "Reply in chat"), dismissable with ✕
+  const preview = h('div', { class: 'quote preview', hidden: '' });
+  const setQuote = q => {
+    quote = q; preview.hidden = !q; if (!q) return;
+    preview.replaceChildren(h('small', {}, `↩ Replying to their ${q.source === 'journal' ? 'journal' : 'chatbot chat'}, ${shortDate(q.at)}`),
+      h('span', {}, q.text), h('button', { class: 'x', title: 'Remove quote', onclick: () => setQuote(null) }, '✕'));
+  };
+  setQuote(quote);
   const refresh = async () => {
     const m = await api(`/students/${id}/chat`); log.replaceChildren(); if (!m.length) bubble(log, 'No messages yet.', 'bot');
-    m.forEach(x => { const el = bubble(log, (x.flagged ? '⚠ ' : '') + x.text, (x.sender_id === me.id ? 'me' : 'bot') + (x.flagged ? ' flag' : '')); el.dataset.ref = x.id; });
+    m.forEach(x => msgBubble(log, x, false)); log.scrollTop = 1e9;
     if (focus) { highlight(log, focus); focus = null; }   // jump to the alert once, then behave like a normal chat
   };
-  const send = async () => { if (!inp.value.trim()) return; await api(`/students/${id}/chat`, 'POST', { text: inp.value }); inp.value = ''; refresh(); $('#waitChip')?.remove(); await loadOverview(); renderStudentList(); };
+  const send = async () => {
+    if (!inp.value.trim()) return;
+    await api(`/students/${id}/chat`, 'POST', { text: inp.value, quote: quote && { source: quote.source, id: quote.id } });
+    inp.value = ''; setQuote(null); refresh(); $('#waitChip')?.remove(); await loadOverview(); renderStudentList();
+  };
   inp.onkeydown = onEnter(send);
   refresh(); clearInterval(poll); poll = setInterval(refresh, 4000);
-  return h('div', {}, log, h('div', { class: 'row' }, inp, h('button', { onclick: send }, 'Send')));
+  if (quote) setTimeout(() => inp.focus(), 50);
+  return h('div', {}, log, preview, h('div', { class: 'row' }, inp, h('button', { onclick: send }, 'Send')));
 }
 
 // Scroll to an alerted item inside a pane and highlight it briefly
@@ -246,13 +269,18 @@ async function openStudent(id, { tab, focus } = {}) {
   const panes = {
     Mood: () => d.weekly.length ? h('div', {}, h('h3', {}, 'Weekly average mood (1–5)'), h('div', { class: 'bars' }, d.weekly.map(w => h('div', { style: `height:${w.avg_mood / 5 * 100}%` }, h('span', { class: 'emo' }, EMOJI[Math.round(w.avg_mood) - 1]), String(w.avg_mood), h('span', {}, w.week.slice(5))))))
       : h('p', { class: 'note' }, 'No journal entries yet.'),
-    Journal: () => d.journal.length ? h('div', {}, d.journal.map(e => h('div', { class: 'entry' + (e.flagged ? ' flag' : ''), 'data-ref': e.id }, h('small', {}, `${e.flagged ? '⚠ ' : ''}${fmt(e.created_at)} · mood ${e.mood}/5 ${EMOJI[e.mood - 1]} · ${e.tag}${e.sentiment ? ' · ' + e.sentiment : ''}${themesOf(e).length ? ' · themes: ' + themesOf(e).join(', ') : ''}`), longText(e.text, tab === 'Journal' && e.id === focus))))
+    Journal: () => d.journal.length ? h('div', {}, d.journal.map(e => h('div', { class: 'entry' + (e.flagged ? ' flag' : ''), 'data-ref': e.id }, h('small', {}, `${e.flagged ? '⚠ ' : ''}${fmt(e.created_at)} · mood ${e.mood}/5 ${EMOJI[e.mood - 1]} · ${e.tag}${e.sentiment ? ' · ' + e.sentiment : ''}${themesOf(e).length ? ' · themes: ' + themesOf(e).join(', ') : ''}`), longText(e.text, tab === 'Journal' && e.id === focus), replyBtn('journal', e))))
       : h('p', { class: 'note' }, 'No journal entries yet.'),
-    Chatbot: () => d.bot.length ? h('div', {}, d.bot.map(m => h('div', { class: 'b ' + (m.sender === 'user' ? 'me' : 'bot') + (m.flagged ? ' flag' : ''), 'data-ref': m.id }, (m.flagged ? '⚠ ' : '') + (m.sender === 'system' ? fmt(m.created_at) + ' · ' : '') + m.text)))
+    Chatbot: () => d.bot.length ? h('div', {}, d.bot.map(m => h('div', { class: 'b ' + (m.sender === 'user' ? 'me' : 'bot') + (m.flagged ? ' flag' : ''), 'data-ref': m.id }, (m.flagged ? '⚠ ' : '') + (m.sender === 'system' ? fmt(m.created_at) + ' · ' : '') + m.text,
+      m.sender === 'user' && m.flagged ? replyBtn('chatbot', m) : '')))
       : h('p', { class: 'note' }, 'No saved chatbot conversations.'),
-    Chat: () => chatBox(id, d.student.name, tab === 'Chat' && focus)
+    Chat: () => chatBox(id, d.student.name, tab === 'Chat' && focus, pending)
   };
   const body = h('div', {}), nav = h('nav', { class: 'subtabs' });
+  let pending = null;   // quote waiting to be attached when switching to Chat
+  const replyBtn = (source, x) => h('button', { class: 'more reply', onclick: ev => {
+    ev.stopPropagation(); pending = { source, id: x.id, text: x.text.length > 300 ? x.text.slice(0, 300) + '…' : x.text, at: x.created_at }; pick('Chat'); pending = null;
+  } }, '↩ Reply in chat');
   const pick = k => { clearInterval(poll); nav.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.textContent === k)); body.replaceChildren(panes[k]()); };
   const first = tab || (waiting.has(id) ? 'Chat' : 'Mood');
   Object.keys(panes).forEach(k => nav.append(h('button', { onclick: () => pick(k) }, k)));

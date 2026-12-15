@@ -20,7 +20,7 @@ Students face loneliness and exam/placement pressure, but stigma and limited acc
 **Counsellor dashboard,** in three sections:
 - **Overview:** student count, average 7-day mood across all of the counsellor's students, crisis alerts, students waiting for a reply, and a "needs attention" list (alerts, low mood, unanswered messages, no journal entry in 7 days).
 - **Students:** searchable list with each student's 7-day mood; each profile has Mood (weekly chart with mood emoji), Journal (with sentiment and themes), Chatbot and Chat tabs.
-- **Alerts:** crisis words from the chatbot, journal entries and messages to the counsellor, each labelled with its source. Clicking an alert opens that student's Chatbot, Journal or Chat tab and highlights the exact message or entry.
+- **Alerts:** crisis words from the chatbot, journal entries and messages to the counsellor, each labelled with its source. Clicking an alert opens that student's Chatbot, Journal or Chat tab and highlights the exact message or entry. **Reply in chat** on a journal entry or flagged chatbot message opens Chat with that text quoted (like a WhatsApp reply), and the student sees the quote too.
 
 A counsellor only sees their **own** students.
 

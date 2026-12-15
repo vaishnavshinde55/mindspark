@@ -25,4 +25,6 @@ CREATE TABLE IF NOT EXISTS messages(
 // Journal reflection columns (added later; ignore the error if they already exist)
 for (const col of ['reflection TEXT', 'sentiment TEXT', 'themes TEXT', 'flagged INTEGER DEFAULT 0']) { try { db.exec('ALTER TABLE journal ADD COLUMN ' + col); } catch {} }
 try { db.exec('ALTER TABLE messages ADD COLUMN flagged INTEGER DEFAULT 0'); } catch {}   // crisis words in a message to the counsellor
+// A counsellor's reply can quote a journal entry or chatbot message (like a WhatsApp reply)
+for (const col of ['quote_text TEXT', 'quote_source TEXT', 'quote_at TEXT']) { try { db.exec('ALTER TABLE messages ADD COLUMN ' + col); } catch {} }
 module.exports = db;
